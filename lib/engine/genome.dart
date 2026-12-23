@@ -1,0 +1,140 @@
+import 'package:flutter/foundation.dart';
+
+import 'blend.dart';
+import 'filter.dart';
+
+/// One filter with its settings, and how its result blends over its input.
+@immutable
+class Gene {
+  Gene({
+    required this.filterId,
+    List<double>? values,
+    this.seed = 1,
+    this.opacity = 1,
+    this.blend = BlendKind.normal,
+    this.mask = MaskKind.none,
+    this.maskPosition = 0.5,
+    this.maskSoftness = 0.15,
+    this.maskScale = 4,
+    this.maskAngle = 0,
+    this.maskInvert = false,
+    this.enabled = true,
+    this.locked = false,
+  }) : values = List.unmodifiable(
+            values ?? [for (final p in filterById[filterId]!.params) p.def]);
+
+  final String filterId;
+  final List<double> values;
+  final double seed, opacity;
+  final BlendKind blend;
+  final MaskKind mask;
+  final double maskPosition, maskSoftness, maskScale, maskAngle;
+  final bool maskInvert, enabled;
+
+  /// Locked genes are never changed, moved past or removed by mutation.
+  final bool locked;
+
+  FilterSpec get spec => filterById[filterId]!;
+
+  Gene copyWith({
+    List<double>? values,
+    double? seed,
+    double? opacity,
+    BlendKind? blend,
+    MaskKind? mask,
+    double? maskPosition,
+    double? maskSoftness,
+    double? maskScale,
+    double? maskAngle,
+    bool? maskInvert,
+    bool? enabled,
+    bool? locked,
+  }) =>
+      Gene(
+        filterId: filterId,
+        values: values ?? this.values,
+        seed: seed ?? this.seed,
+        opacity: opacity ?? this.opacity,
+        blend: blend ?? this.blend,
+        mask: mask ?? this.mask,
+        maskPosition: maskPosition ?? this.maskPosition,
+        maskSoftness: maskSoftness ?? this.maskSoftness,
+        maskScale: maskScale ?? this.maskScale,
+        maskAngle: maskAngle ?? this.maskAngle,
+        maskInvert: maskInvert ?? this.maskInvert,
+        enabled: enabled ?? this.enabled,
+        locked: locked ?? this.locked,
+      );
+
+  Gene withValue(int i, double v) => copyWith(values: [...values]..[i] = v);
+
+  Map<String, Object?> toJson() => {
+        'f': filterId,
+        'v': values,
+        's': seed,
+        'o': opacity,
+        'b': blend.name,
+        if (mask != MaskKind.none) ...{
+          'm': mask.name,
+          'mp': maskPosition,
+          'ms': maskSoftness,
+          'mc': maskScale,
+          'ma': maskAngle,
+          'mi': maskInvert,
+        },
+        if (!enabled) 'off': true,
+        if (locked) 'lock': true,
+      };
+
+  /// Returns null when the filter no longer exists. Values are matched by
+  /// position; missing or out-of-range ones fall back into the valid range.
+  static Gene? fromJson(Map<String, dynamic> j) {
+    final spec = filterById[j['f']];
+    if (spec == null) return null;
+    final v = (j['v'] as List? ?? const []).cast<num>();
+    double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
+    return Gene(
+      filterId: spec.id,
+      values: [
+        for (final (i, p) in spec.params.indexed)
+          i < v.length ? v[i].toDouble().clamp(p.min, p.max) : p.def,
+      ],
+      seed: n('s', 1),
+      opacity: n('o', 1).clamp(0, 1),
+      blend: BlendKind.values.asNameMap()[j['b']] ?? BlendKind.normal,
+      mask: MaskKind.values.asNameMap()[j['m']] ?? MaskKind.none,
+      maskPosition: n('mp', 0.5),
+      maskSoftness: n('ms', 0.15),
+      maskScale: n('mc', 4),
+      maskAngle: n('ma', 0),
+      maskInvert: j['mi'] == true,
+      enabled: j['off'] != true,
+      locked: j['lock'] == true,
+    );
+  }
+}
+
+/// The whole recipe: filters applied in order, first to last.
+@immutable
+class Genome {
+  Genome([List<Gene> genes = const []]) : genes = List.unmodifiable(genes);
+
+  final List<Gene> genes;
+
+  Iterable<Gene> get active => genes.where((g) => g.enabled && g.opacity > 0);
+
+  Genome replace(int i, Gene g) => Genome([...genes]..[i] = g);
+  Genome removeAt(int i) => Genome([...genes]..removeAt(i));
+  Genome insert(int i, Gene g) => Genome([...genes]..insert(i, g));
+  Genome move(int from, int to) {
+    final l = [...genes];
+    l.insert(to, l.removeAt(from));
+    return Genome(l);
+  }
+
+  List<Object?> toJson() => [for (final g in genes) g.toJson()];
+
+  static Genome fromJson(List<dynamic> j) => Genome([
+        for (final g in j) ?Gene.fromJson((g as Map).cast<String, dynamic>()),
+      ]);
+}

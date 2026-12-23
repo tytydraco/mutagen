@@ -1,0 +1,66 @@
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # to commit docs/
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore Flutter
+        id: flutter
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/flutter
+            ~/.pub-cache
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install Flutter
+        if: steps.flutter.outputs.cache-hit != 'true'
+        run: |
+          rm -rf ~/flutter
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git ~/flutter
+
+      - run: echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Check the filter catalogue is up to date
+        run: |
+          dart run tool/gen.dart
+          git diff --exit-code
+
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build into docs
+        run: tool/build_web.sh "/${GITHUB_REPOSITORY#*/}/"
+
+      - name: Commit docs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs
+          git diff --cached --quiet && exit 0
+          git commit -m "Build web app from ${GITHUB_SHA::7}"
+          git push

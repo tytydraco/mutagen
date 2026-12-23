@@ -1,0 +1,385 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'engine/filters.g.dart';
+import 'engine/genome.dart';
+import 'engine/mutate.dart';
+import 'engine/renderer.dart';
+import 'engine/sample.dart';
+import 'platform/platform.dart' as platform;
+
+/// One step in the family tree.
+class Node {
+  Node(this.id, this.parent, this.genome, this.label);
+
+  final int id;
+  final int? parent;
+  final Genome genome;
+  final String label;
+}
+
+class Variation {
+  Variation(this.genome, this.label);
+
+  final Genome genome;
+  final String label;
+  ui.Image? image;
+}
+
+class Recipe {
+  Recipe(this.name, this.genome);
+
+  String name;
+  final Genome genome;
+}
+
+/// Everything the app remembers: the picture, its family tree, the current
+/// batch of variations, and saved recipes.
+class Session extends ChangeNotifier {
+  Session({math.Random? rng}) : _rng = rng ?? math.Random();
+
+  static const maxLongSide = 4096;
+  static const _workSize = 1200, _thumbSize = 420, _miniSize = 170, _maxNodes = 300;
+
+  final math.Random _rng;
+  final Renderer renderer = Renderer();
+
+  ui.Image? _source, _work, _thumb, _mini;
+  bool blankCanvas = false;
+  String? error;
+
+  final Map<int, Node> nodes = {};
+  int _nextId = 0;
+  int currentId = 0;
+  List<Variation> variations = [];
+  List<Recipe> recipes = [];
+
+  double wildness = 0.45;
+  int batchSize = 9;
+  Set<String> categories = {...filterCategories};
+
+  SharedPreferences? _prefs;
+  int _batch = 0;
+
+  bool get isReady => _work != null;
+
+  /// The picture before any filters, at three sizes.
+  ui.Image get work => _work!;
+  ui.Image get thumb => _thumb!;
+  ui.Image get mini => _mini!;
+  double get aspect => work.width / work.height;
+  (int, int) get exportSize => (_source!.width, _source!.height);
+  Node get current => nodes[currentId]!;
+
+  /// From the original to the current picture.
+  List<Node> get lineage {
+    final out = <Node>[];
+    for (Node? n = current; n != null; n = nodes[n.parent]) {
+      out.add(n);
+    }
+    return out.reversed.toList();
+  }
+
+  // Startup and saving.
+
+  Future<void> start() async {
+    _prefs = await SharedPreferences.getInstance();
+    recipes = _read('recipes', (j) => [
+          for (final r in j as List)
+            Recipe(r['name'] as String, Genome.fromJson(r['genome'] as List)),
+        ]) ?? [];
+    final bytes = await platform.loadSource();
+    ui.Image? image;
+    if (bytes != null) {
+      try {
+        image = await _decode(bytes);
+      } catch (_) {
+        // The saved picture is unreadable; start again with the sample.
+      }
+    }
+    if (image != null) {
+      _setImages(image);
+      _read('session', _restoreTree);
+    } else {
+      final sample = await paintSample(1536, 2048);
+      _setImages(sample);
+      final png = await sample.toByteData(format: ui.ImageByteFormat.png);
+      await platform.saveSource(Uint8List.sublistView(png!));
+    }
+    if (nodes.isEmpty) _resetTree();
+    notifyListeners();
+    await mutate();
+  }
+
+  T? _read<T>(String key, T Function(dynamic) parse) {
+    final text = _prefs?.getString(key);
+    if (text == null) return null;
+    try {
+      return parse(jsonDecode(text));
+    } catch (_) {
+      return null; // Written by another version, or damaged.
+    }
+  }
+
+  void _restoreTree(dynamic j) {
+    final restored = <int, Node>{};
+    for (final n in j['nodes'] as List) {
+      restored[n['id'] as int] = Node(
+          n['id'] as int, n['parent'] as int?, Genome.fromJson(n['genome'] as List), n['label'] as String);
+    }
+    final id = j['current'] as int;
+    if (!restored.containsKey(id)) return;
+    nodes.addAll(restored);
+    currentId = id;
+    _nextId = restored.keys.reduce(math.max) + 1;
+    blankCanvas = j['blank'] == true;
+    wildness = (j['wildness'] as num).toDouble().clamp(0, 1);
+    batchSize = j['batch'] as int;
+    categories = (j['categories'] as List).cast<String>().toSet().intersection({...filterCategories});
+  }
+
+  Future<void> _save() async {
+    await _prefs?.setString('session', jsonEncode({
+      'nodes': [
+        for (final n in nodes.values)
+          {'id': n.id, 'parent': n.parent, 'label': n.label, 'genome': n.genome.toJson()},
+      ],
+      'current': currentId,
+      'blank': blankCanvas,
+      'wildness': wildness,
+      'batch': batchSize,
+      'categories': categories.toList(),
+    }));
+  }
+
+  // Pictures.
+
+  Future<ui.Image> _decode(Uint8List bytes) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
+      final k = math.min(1.0, maxLongSide / math.max(w, h));
+      return ui.TargetImageSize(width: (w * k).round(), height: (h * k).round());
+    });
+    final frame = await codec.getNextFrame();
+    codec.dispose();
+    return frame.image;
+  }
+
+  void _setImages(ui.Image image) {
+    for (final old in [_source, _work, _thumb, _mini]) {
+      old?.dispose();
+    }
+    _source = image;
+    _work = Renderer.fit(image, _workSize);
+    _thumb = Renderer.fit(image, _thumbSize);
+    _mini = Renderer.fit(image, _miniSize);
+  }
+
+  void _resetTree() {
+    _clearVariations();
+    nodes.clear();
+    _nextId = 1;
+    currentId = 0;
+    nodes[0] = Node(0, null, Genome(), blankCanvas ? 'Blank' : 'Original');
+  }
+
+  /// Returns false when [bytes] isn't a picture this device can read.
+  Future<bool> openImage(Uint8List bytes) async {
+    final ui.Image image;
+    try {
+      image = await _decode(bytes);
+    } catch (_) {
+      return false;
+    }
+    blankCanvas = false;
+    _setImages(image);
+    _resetTree();
+    notifyListeners();
+    await platform.saveSource(bytes);
+    await mutate();
+    return true;
+  }
+
+  /// Starts from an empty canvas, which the first batch fills with patterns.
+  Future<void> openBlank(double aspect) async {
+    const long = 2048;
+    final w = aspect >= 1 ? long : (long * aspect).round();
+    final h = aspect >= 1 ? (long / aspect).round() : long;
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec).drawColor(const ui.Color(0xFF808080), ui.BlendMode.src);
+    final pic = rec.endRecording();
+    final image = await pic.toImage(w, h);
+    pic.dispose();
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    blankCanvas = true;
+    _setImages(image);
+    _resetTree();
+    notifyListeners();
+    await platform.saveSource(Uint8List.sublistView(png!));
+    await mutate();
+  }
+
+  Future<Uint8List> exportPng(void Function(double) onProgress) async {
+    final img = await renderer.renderForExport(current.genome, _source!, onProgress);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    return Uint8List.sublistView(data!);
+  }
+
+  // Evolution.
+
+  void _clearVariations() {
+    _batch++;
+    for (final v in variations) {
+      v.image?.dispose();
+    }
+    variations = [];
+  }
+
+  /// Fills the grid with new variations of the current picture.
+  Future<void> mutate() => _fill((mutator, i) {
+        // Early tiles stay close to the parent and later ones roam.
+        final spread = 0.4 + 1.2 * i / math.max(1, batchSize - 1);
+        return mutator.mutate(current.genome, (wildness * spread).clamp(0.0, 1.0),
+            blankCanvas: blankCanvas);
+      });
+
+  /// Fills the grid with crosses between the current picture and [other].
+  Future<void> breedWith(Genome other) =>
+      _fill((mutator, i) => mutator.breed(current.genome, other));
+
+  Future<void> _fill(Mutant Function(Mutator, int) make) async {
+    if (!isReady) return;
+    _clearVariations();
+    final batch = _batch;
+    error = null;
+    final mutator = Mutator(_rng, categories: categories);
+    final count = batchSize;
+    variations = [for (var i = 0; i < count; i++) Variation(current.genome, '')];
+    notifyListeners();
+    try {
+      final parent = await renderer.render(current.genome, thumb);
+      final seen = [await Fingerprint.of(parent)];
+      parent.dispose();
+      for (var i = 0; i < count; i++) {
+        for (var attempt = 0;; attempt++) {
+          if (batch != _batch) return;
+          final m = make(mutator, i);
+          final img = await renderer.render(m.genome, thumb);
+          final f = await Fingerprint.of(img);
+          final dull = f.isNearlyBlank || seen.any((s) => s.distance(f) < 0.012);
+          if (batch != _batch) {
+            img.dispose();
+            return;
+          }
+          if (dull && attempt < 4) {
+            img.dispose();
+            continue;
+          }
+          seen.add(f);
+          variations = [...variations]..[i] = (Variation(m.genome, m.label)..image = img);
+          notifyListeners();
+          break;
+        }
+        // Let the screen draw between tiles so that touches stay responsive.
+        await SchedulerBinding.instance.endOfFrame;
+      }
+    } catch (e, st) {
+      if (batch != _batch) return;
+      error = 'Some variations could not be drawn on this device.';
+      debugPrint('$e\n$st');
+      notifyListeners();
+    }
+  }
+
+  void _addNode(Genome g, String label) {
+    if (nodes.length >= _maxNodes) _forgetOldest();
+    final n = Node(_nextId++, currentId, g, label);
+    nodes[n.id] = n;
+    currentId = n.id;
+  }
+
+  /// Drops the oldest picture that nothing descends from.
+  void _forgetOldest() {
+    final parents = {for (final n in nodes.values) n.parent};
+    final keep = {for (final n in lineage) n.id};
+    for (final id in nodes.keys.toList()..sort()) {
+      if (!parents.contains(id) && !keep.contains(id)) {
+        nodes.remove(id);
+        return;
+      }
+    }
+  }
+
+  Future<void> choose(Variation v) => adopt(v.genome, v.label);
+
+  Future<void> adopt(Genome g, String label) async {
+    _addNode(g, label);
+    notifyListeners();
+    _save();
+    await mutate();
+  }
+
+  Future<void> goTo(int id) async {
+    if (id == currentId || !nodes.containsKey(id)) return;
+    currentId = id;
+    notifyListeners();
+    _save();
+    await mutate();
+  }
+
+  void setWildness(double v) {
+    wildness = v;
+    notifyListeners();
+  }
+
+  void setBatchSize(int n) {
+    batchSize = n;
+    notifyListeners();
+    _save();
+    mutate();
+  }
+
+  void toggleCategory(String c) {
+    categories = categories.contains(c) ? ({...categories}..remove(c)) : {...categories, c};
+    notifyListeners();
+    _save();
+  }
+
+  // Recipes.
+
+  void saveRecipe(String name, Genome g) {
+    recipes = [Recipe(name, g), ...recipes];
+    _saveRecipes();
+  }
+
+  void deleteRecipe(Recipe r) {
+    recipes = [...recipes]..remove(r);
+    _saveRecipes();
+  }
+
+  void restoreRecipe(int at, Recipe r) {
+    recipes = [...recipes]..insert(at.clamp(0, recipes.length), r);
+    _saveRecipes();
+  }
+
+  void _saveRecipes() {
+    notifyListeners();
+    _prefs?.setString('recipes',
+        jsonEncode([for (final r in recipes) {'name': r.name, 'genome': r.genome.toJson()}]));
+  }
+
+  @override
+  void dispose() {
+    _clearVariations();
+    for (final i in [_source, _work, _thumb, _mini]) {
+      i?.dispose();
+    }
+    super.dispose();
+  }
+}

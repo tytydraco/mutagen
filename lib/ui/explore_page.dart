@@ -1,0 +1,552 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/filters.g.dart';
+import '../engine/genome.dart';
+import '../platform/platform.dart' as platform;
+import '../session.dart';
+import 'images.dart';
+import 'recipes_page.dart';
+import 'theme.dart';
+import 'tree_page.dart';
+import 'tune_page.dart';
+
+/// Home: the current picture, and a grid of its variations.
+class ExplorePage extends StatefulWidget {
+  const ExplorePage({super.key, required this.session});
+
+  final Session session;
+
+  @override
+  State<ExplorePage> createState() => _ExplorePageState();
+}
+
+class _ExplorePageState extends State<ExplorePage> {
+  Session get s => widget.session;
+
+  void _say(String text, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
+  }
+
+  Future<T?> _push<T>(Widget page) =>
+      Navigator.push<T>(context, MaterialPageRoute(builder: (_) => page));
+
+  Future<void> _tune([Genome? from]) async {
+    final g = await _push<Genome>(TunePage(session: s, genome: from ?? s.current.genome));
+    if (g != null) await s.adopt(g, 'Tuned by hand');
+  }
+
+  Future<void> _openPhoto() async {
+    try {
+      final bytes = await platform.pickImage();
+      if (bytes == null) return;
+      if (!await s.openImage(bytes) && mounted) {
+        _say("That file isn't a picture this device can open.");
+      }
+    } on Exception catch (e) {
+      debugPrint('$e');
+      if (mounted) _say("The picture couldn't be opened.");
+    }
+  }
+
+  void _newPicture() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Open a picture'),
+            onTap: () {
+              Navigator.pop(context);
+              _openPhoto();
+            },
+          ),
+          for (final (name, aspect, icon) in [
+            ('Start from nothing, square', 1.0, Icons.crop_square),
+            ('Start from nothing, tall', 9 / 16, Icons.crop_portrait),
+            ('Start from nothing, wide', 16 / 9, Icons.crop_landscape),
+          ])
+            ListTile(
+              leading: Icon(icon),
+              title: Text(name),
+              onTap: () {
+                Navigator.pop(context);
+                s.openBlank(aspect);
+              },
+            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Text('A new picture starts a new family tree. Saved recipes stay.',
+                style: TextStyle(color: inkSoft, fontSize: 13)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _export() async {
+    final progress = ValueNotifier(0.0);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text('Drawing at ${s.exportSize.$1} × ${s.exportSize.$2}'),
+          content: ValueListenableBuilder(
+            valueListenable: progress,
+            builder: (_, v, _) => LinearProgressIndicator(value: v == 0 || v == 1 ? null : v),
+          ),
+        ),
+      ),
+    );
+    Uint8List? png;
+    try {
+      png = await s.exportPng((v) => progress.value = v);
+    } catch (e) {
+      debugPrint('$e');
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+    if (png == null) return _say("This device couldn't draw the picture at full size.");
+    try {
+      final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '-');
+      final where = await platform.savePng(png, 'mutagen-$stamp');
+      if (where != null && mounted) _say('Saved to $where.');
+    } catch (e) {
+      debugPrint('$e');
+      if (mounted) _say("The picture couldn't be saved.");
+    }
+  }
+
+  Future<void> _saveRecipe(Genome g) async {
+    if (g.genes.isEmpty) return _say('Pick a variation first, then save its recipe.');
+    final name = TextEditingController(text: g.genes.take(2).map((x) => x.spec.name).join(' + '));
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save recipe'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onSubmitted: (v) => Navigator.pop(context, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, name.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (result == null || !mounted) return;
+    s.saveRecipe(result.trim().isEmpty ? 'Untitled' : result.trim(), g);
+    _say('Recipe saved. Use it on any picture.');
+  }
+
+  void _settings() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => ListenableBuilder(
+        listenable: s,
+        builder: (context, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Mutation can use', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final c in filterCategories)
+                  FilterChip(
+                    label: Text(c),
+                    selected: s.categories.contains(c),
+                    onSelected: (_) => s.toggleCategory(c),
+                  ),
+              ]),
+              if (s.categories.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('With none chosen, mutation only adjusts the filters already in use.',
+                      style: TextStyle(color: inkSoft, fontSize: 13)),
+                ),
+              const SizedBox(height: 20),
+              const Text('Variations at a time', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              const SizedBox(height: 10),
+              SegmentedButton<int>(
+                segments: [for (final n in {6, 9, 12, 20, s.batchSize}.toList()..sort()) ButtonSegment(value: n, label: Text('$n'))],
+                selected: {s.batchSize},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => s.setBatchSize(v.first),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _inspect(Variation v) async {
+    final act = await _push<String>(_InspectPage(session: s, variation: v));
+    if (!mounted) return;
+    switch (act) {
+      case 'evolve':
+        s.choose(v);
+      case 'tune':
+        _tune(v.genome);
+      case 'breed':
+        s.breedWith(v.genome);
+      case 'save':
+        _saveRecipe(v.genome);
+    }
+  }
+
+  Future<void> _recipes() async {
+    final r = await _push<(String, Recipe)>(RecipesPage(session: s));
+    if (r == null) return;
+    r.$1 == 'use' ? s.adopt(r.$2.genome, r.$2.name) : s.breedWith(r.$2.genome);
+  }
+
+  void _back() {
+    if (s.current.parent case final p?) s.goTo(p);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: s,
+        builder: (context, _) => CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.space): s.mutate,
+            const SingleActivator(LogicalKeyboardKey.keyE): _tune,
+            const SingleActivator(LogicalKeyboardKey.keyT): () => _push<void>(TreePage(session: s)),
+            const SingleActivator(LogicalKeyboardKey.keyO): _openPhoto,
+            const SingleActivator(LogicalKeyboardKey.keyS): _export,
+            const SingleActivator(LogicalKeyboardKey.backspace): _back,
+            for (final (i, k) in [
+              LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, //
+              LogicalKeyboardKey.digit4, LogicalKeyboardKey.digit5, LogicalKeyboardKey.digit6,
+              LogicalKeyboardKey.digit7, LogicalKeyboardKey.digit8, LogicalKeyboardKey.digit9,
+            ].indexed)
+              SingleActivator(k): () {
+                if (i < s.variations.length && s.variations[i].image != null) s.choose(s.variations[i]);
+              },
+          },
+          child: Focus(
+            autofocus: true,
+            child: Scaffold(
+              appBar: AppBar(
+                title: const Text('Mutagen'),
+                actions: [
+                  IconButton(
+                      onPressed: s.isReady ? _newPicture : null,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      tooltip: 'New picture'),
+                  IconButton(
+                      onPressed: s.isReady ? _recipes : null,
+                      icon: const Icon(Icons.bookmarks_outlined),
+                      tooltip: 'Recipes'),
+                  IconButton(
+                      onPressed: s.isReady ? _export : null,
+                      icon: const Icon(Icons.save_alt),
+                      tooltip: 'Save picture'),
+                  const SizedBox(width: 4),
+                ],
+              ),
+              body: !s.isReady
+                  ? const Center(child: CircularProgressIndicator())
+                  : SafeArea(
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final hero = _Hero(
+                            session: s,
+                            onTune: _tune,
+                            onSaveRecipe: () => _saveRecipe(s.current.genome),
+                            onBack: s.current.parent == null ? null : _back,
+                          );
+                          final strip = _LineageStrip(session: s, onTree: () => _push<void>(TreePage(session: s)));
+                          final grid = _VariationGrid(session: s, onOpen: _inspect);
+                          final bar = _MutateBar(session: s, onSettings: _settings);
+                          if (box.maxWidth >= 800) {
+                            return Row(children: [
+                              Expanded(flex: 5, child: Column(children: [Expanded(child: hero), strip])),
+                              Expanded(
+                                  flex: 6,
+                                  child: ColoredBox(
+                                      color: panel, child: Column(children: [Expanded(child: grid), bar]))),
+                            ]);
+                          }
+                          return Column(children: [
+                            SizedBox(height: box.maxHeight * 0.36, child: hero),
+                            strip,
+                            Expanded(child: ColoredBox(color: panel, child: grid)),
+                            ColoredBox(color: panel, child: bar),
+                          ]);
+                        },
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The current picture. Hold it to see the original.
+class _Hero extends StatefulWidget {
+  const _Hero({required this.session, required this.onTune, required this.onSaveRecipe, this.onBack});
+
+  final Session session;
+  final VoidCallback onTune, onSaveRecipe;
+  final VoidCallback? onBack;
+
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
+  bool _original = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.session;
+    final soft = IconButton.styleFrom(backgroundColor: const Color(0xCC212121), minimumSize: const Size(48, 48));
+    return GestureDetector(
+      onLongPressStart: (_) => setState(() => _original = true),
+      onLongPressEnd: (_) => setState(() => _original = false),
+      child: Stack(fit: StackFit.expand, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Stack(fit: StackFit.expand, children: [
+            GenomeImage(renderer: s.renderer, genome: s.current.genome, base: s.work, fit: BoxFit.contain),
+            if (_original) HeldImage(s.work, fit: BoxFit.contain),
+          ]),
+        ),
+        if (_original) const Align(alignment: Alignment.topCenter, child: Chip(label: Text('Original'))),
+        Positioned(
+          left: 12,
+          bottom: 8,
+          child: IconButton(
+              onPressed: widget.onBack, style: soft, icon: const Icon(Icons.undo), tooltip: 'Back a generation'),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 8,
+          child: Row(children: [
+            IconButton(
+                onPressed: widget.onSaveRecipe,
+                style: soft,
+                icon: const Icon(Icons.bookmark_add_outlined),
+                tooltip: 'Save recipe'),
+            const SizedBox(width: 8),
+            FilledButton.tonalIcon(
+                onPressed: widget.onTune, icon: const Icon(Icons.tune, size: 20), label: const Text('Tune')),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Every generation from the original to now.
+class _LineageStrip extends StatelessWidget {
+  const _LineageStrip({required this.session, required this.onTree});
+
+  final Session session;
+  final VoidCallback onTree;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = session.lineage.reversed.toList();
+    return SizedBox(
+      height: 64,
+      child: Row(children: [
+        Expanded(
+          // Reversed so that the newest generation is always in view.
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            itemCount: line.length,
+            itemBuilder: (context, i) {
+              final n = line[i];
+              return Tooltip(
+                message: n.label,
+                child: GestureDetector(
+                  key: ValueKey(n.id),
+                  onTap: () => session.goTo(n.id),
+                  child: Container(
+                    width: 48,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    clipBehavior: Clip.antiAlias,
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: n.id == session.currentId ? Border.all(color: accent, width: 2.5) : null,
+                    ),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: raised),
+                    child: GenomeImage(
+                        renderer: session.renderer, genome: n.genome, base: session.mini, queued: true),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(onPressed: onTree, icon: const Icon(Icons.account_tree_outlined), tooltip: 'Family tree'),
+        ),
+      ]),
+    );
+  }
+}
+
+class _VariationGrid extends StatelessWidget {
+  const _VariationGrid({required this.session, required this.onOpen});
+
+  final Session session;
+  final ValueChanged<Variation> onOpen;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final cols = math.max(2, (box.maxWidth / (box.maxWidth > 500 ? 190 : 130)).floor());
+        return CustomScrollView(slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: Text(session.error ?? 'Tap one to evolve it. Hold one to look closer.',
+                  style: const TextStyle(fontSize: 13, color: inkSoft)),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.all(10),
+            sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: session.aspect.clamp(0.72, 1.5),
+              ),
+              itemCount: session.variations.length,
+              itemBuilder: (context, i) => _tile(session.variations[i]),
+            ),
+          ),
+        ]);
+      });
+
+  Widget _tile(Variation v) {
+    final image = v.image;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: ColoredBox(
+        color: raised,
+        child: image == null
+            ? null
+            : Stack(fit: StackFit.expand, children: [
+                HeldImage(image),
+                if (v.label.isNotEmpty)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      width: double.infinity,
+                      color: const Color(0xA6101010),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      child: Text(v.label,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                Material(
+                  color: Colors.transparent,
+                  child: Semantics(
+                    button: true,
+                    label: 'Variation: ${v.label}',
+                    child: InkWell(
+                      onTap: () => session.choose(v),
+                      onLongPress: () => onOpen(v),
+                      onSecondaryTap: () => onOpen(v),
+                    ),
+                  ),
+                ),
+              ]),
+      ),
+    );
+  }
+}
+
+class _MutateBar extends StatelessWidget {
+  const _MutateBar({required this.session, required this.onSettings});
+
+  final Session session;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 12, 10),
+        child: Row(children: [
+          IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined), tooltip: 'Mutation settings'),
+          const Text('Subtle', style: TextStyle(fontSize: 13, color: inkSoft)),
+          Expanded(
+            child: Slider(
+              value: session.wildness,
+              onChanged: session.setWildness,
+              onChangeEnd: (_) => session.mutate(),
+              semanticFormatterCallback: (v) => 'Wildness ${(v * 100).round()}%',
+            ),
+          ),
+          const Text('Wild', style: TextStyle(fontSize: 13, color: inkSoft)),
+          const SizedBox(width: 12),
+          FilledButton(onPressed: session.mutate, child: const Text('Mutate')),
+        ]),
+      );
+}
+
+/// One variation, large, with everything you can do to it.
+class _InspectPage extends StatelessWidget {
+  const _InspectPage({required this.session, required this.variation});
+
+  final Session session;
+  final Variation variation;
+
+  @override
+  Widget build(BuildContext context) {
+    final genes = variation.genome.genes;
+    return Scaffold(
+      appBar: AppBar(title: Text(variation.label, overflow: TextOverflow.ellipsis)),
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 8,
+              child: SizedBox.expand(
+                child: GenomeImage(
+                    renderer: session.renderer, genome: variation.genome, base: session.work, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              Text(genes.isEmpty ? 'No filters' : genes.map((g) => g.spec.name).join(', then '),
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: inkSoft, fontSize: 14)),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                FilledButton(onPressed: () => Navigator.pop(context, 'evolve'), child: const Text('Evolve this')),
+                FilledButton.tonal(onPressed: () => Navigator.pop(context, 'tune'), child: const Text('Tune')),
+                FilledButton.tonal(
+                    onPressed: () => Navigator.pop(context, 'breed'), child: const Text('Breed with current')),
+                FilledButton.tonal(onPressed: () => Navigator.pop(context, 'save'), child: const Text('Save recipe')),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
