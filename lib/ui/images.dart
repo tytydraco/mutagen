@@ -48,6 +48,7 @@ class GenomeImage extends StatefulWidget {
     required this.renderer,
     required this.genome,
     required this.base,
+    this.original,
     this.fit = BoxFit.cover,
     this.queued = false,
   });
@@ -55,6 +56,9 @@ class GenomeImage extends StatefulWidget {
   final Renderer renderer;
   final Genome genome;
   final ui.Image base;
+
+  /// The untouched picture, when [base] already has filters on it.
+  final ui.Image? original;
   final BoxFit fit;
 
   /// Wait in line with other thumbnails, one per frame.
@@ -100,7 +104,7 @@ class _GenomeImageState extends State<GenomeImage> {
       _stale = false;
       if (!mounted) break;
       try {
-        final img = await widget.renderer.render(widget.genome, widget.base);
+        final img = await widget.renderer.render(widget.genome, widget.base, original: widget.original);
         if (!mounted) {
           img.dispose();
           break;

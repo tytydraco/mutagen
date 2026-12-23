@@ -18,6 +18,8 @@ class Gene {
     this.maskScale = 4,
     this.maskAngle = 0,
     this.maskInvert = false,
+    this.affects = AffectKind.all,
+    this.fromOriginal = false,
     this.enabled = true,
     this.locked = false,
   }) : values = List.unmodifiable(
@@ -29,7 +31,12 @@ class Gene {
   final BlendKind blend;
   final MaskKind mask;
   final double maskPosition, maskSoftness, maskScale, maskAngle;
+  final AffectKind affects;
   final bool maskInvert, enabled;
+
+  /// Whether the filter reads the untouched picture instead of the result so
+  /// far. Its output still blends over the result so far, like a new layer.
+  final bool fromOriginal;
 
   /// Locked genes are never changed, moved past or removed by mutation.
   final bool locked;
@@ -47,6 +54,8 @@ class Gene {
     double? maskScale,
     double? maskAngle,
     bool? maskInvert,
+    AffectKind? affects,
+    bool? fromOriginal,
     bool? enabled,
     bool? locked,
   }) =>
@@ -62,6 +71,8 @@ class Gene {
         maskScale: maskScale ?? this.maskScale,
         maskAngle: maskAngle ?? this.maskAngle,
         maskInvert: maskInvert ?? this.maskInvert,
+        affects: affects ?? this.affects,
+        fromOriginal: fromOriginal ?? this.fromOriginal,
         enabled: enabled ?? this.enabled,
         locked: locked ?? this.locked,
       );
@@ -82,6 +93,8 @@ class Gene {
           'ma': maskAngle,
           'mi': maskInvert,
         },
+        if (affects != AffectKind.all) 'a': affects.name,
+        if (fromOriginal) 'src': true,
         if (!enabled) 'off': true,
         if (locked) 'lock': true,
       };
@@ -108,6 +121,8 @@ class Gene {
       maskScale: n('mc', 4),
       maskAngle: n('ma', 0),
       maskInvert: j['mi'] == true,
+      affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,
+      fromOriginal: j['src'] == true,
       enabled: j['off'] != true,
       locked: j['lock'] == true,
     );

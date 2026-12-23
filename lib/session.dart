@@ -61,6 +61,9 @@ class Session extends ChangeNotifier {
 
   double wildness = 0.45;
   int batchSize = 9;
+
+  /// Whether home shows the list of filters instead of the variations.
+  bool browsing = false;
   Set<String> categories = {...filterCategories};
 
   SharedPreferences? _prefs;
@@ -140,6 +143,7 @@ class Session extends ChangeNotifier {
     blankCanvas = j['blank'] == true;
     wildness = (j['wildness'] as num).toDouble().clamp(0, 1);
     batchSize = j['batch'] as int;
+    browsing = j['browsing'] == true;
     categories = (j['categories'] as List).cast<String>().toSet().intersection({...filterCategories});
   }
 
@@ -153,6 +157,7 @@ class Session extends ChangeNotifier {
       'blank': blankCanvas,
       'wildness': wildness,
       'batch': batchSize,
+      'browsing': browsing,
       'categories': categories.toList(),
     }));
   }
@@ -336,6 +341,12 @@ class Session extends ChangeNotifier {
   void setWildness(double v) {
     wildness = v;
     notifyListeners();
+  }
+
+  void setBrowsing(bool v) {
+    browsing = v;
+    notifyListeners();
+    _save();
   }
 
   void setBatchSize(int n) {

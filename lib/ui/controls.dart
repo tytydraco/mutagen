@@ -75,8 +75,8 @@ class LabeledSlider extends StatelessWidget {
   }
 }
 
-/// Steps through a list with arrows, or opens it as a menu. The arrows make it
-/// quick to try every blend mode in turn.
+/// Steps through a list with arrows, or opens the whole list with [onBrowse].
+/// The arrows make it quick to try every blend mode in turn.
 class OptionPicker extends StatelessWidget {
   const OptionPicker({
     super.key,
@@ -84,12 +84,14 @@ class OptionPicker extends StatelessWidget {
     required this.options,
     required this.index,
     required this.onChanged,
+    required this.onBrowse,
   });
 
   final String label;
   final List<String> options;
   final int index;
   final ValueChanged<int> onChanged;
+  final VoidCallback onBrowse;
 
   @override
   Widget build(BuildContext context) {
@@ -100,21 +102,11 @@ class OptionPicker extends StatelessWidget {
         Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
         IconButton(
             onPressed: () => step(-1), icon: const Icon(Icons.chevron_left), tooltip: 'Previous ${label.toLowerCase()}'),
-        MenuAnchor(
-          menuChildren: [
-            for (final (i, o) in options.indexed)
-              MenuItemButton(
-                onPressed: () => onChanged(i),
-                trailingIcon: i == index ? const Icon(Icons.check, size: 18) : null,
-                child: Text(o),
-              ),
-          ],
-          builder: (context, menu, _) => TextButton(
-            style: TextButton.styleFrom(
-                backgroundColor: raised, foregroundColor: ink, minimumSize: const Size(132, 40)),
-            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-            child: Text(options[index.clamp(0, options.length - 1)]),
-          ),
+        TextButton(
+          style: TextButton.styleFrom(
+              backgroundColor: const Color(0xFF3C3C3C), foregroundColor: ink, minimumSize: const Size(140, 40)),
+          onPressed: onBrowse,
+          child: Text(options[index.clamp(0, options.length - 1)]),
         ),
         IconButton(
             onPressed: () => step(1), icon: const Icon(Icons.chevron_right), tooltip: 'Next ${label.toLowerCase()}'),
@@ -131,12 +123,14 @@ class ParamControl extends StatelessWidget {
     required this.value,
     required this.onStart,
     required this.onChanged,
+    required this.onBrowse,
   });
 
   final ParamSpec spec;
   final double value;
   final VoidCallback onStart;
   final ValueChanged<double> onChanged;
+  final VoidCallback onBrowse;
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +145,7 @@ class ParamControl extends StatelessWidget {
         options: spec.choices,
         index: value.round(),
         onChanged: (i) => set(i.toDouble()),
+        onBrowse: onBrowse,
       );
     }
     return LabeledSlider(

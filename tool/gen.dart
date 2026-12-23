@@ -6,7 +6,11 @@ import 'dart:io';
 // In step with palette() in shaders/fx/lib.glsl.
 const palettes = [
   'Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', //
-  'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow',
+  'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', //
+  'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', //
+  'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', //
+  'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', //
+  'Aurora', //
 ];
 const categoryOrder = [
   'Color', 'Blur and light', 'Distort', 'Stylize', //
@@ -33,6 +37,8 @@ void main() {
         final parts = line.substring(5).split('|').map((s) => s.trim()).toList();
         final nums = parts[1].split(RegExp(r'\s+')).map(double.parse).toList();
         if (nums.length != 3) fail('needs "min max default": $line');
+        // Palettes are only ever added to, so headers needn't count them.
+        if (parts.length > 2 && parts[2] == 'palette') nums[1] = palettes.length - 1;
         if (nums[2] < nums[0] || nums[2] > nums[1]) fail('default out of range: $line');
         final kindText = parts.length > 2 ? parts[2] : 'number';
         final kind = kindText.split(':').first.trim();

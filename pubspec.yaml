@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.4
@@ -58,23 +58,44 @@ flutter:
     # shaders:begin (tool/gen.dart)
     - shaders/compose.frag
     - shaders/blur.frag
+    - shaders/fx/accordion.frag
     - shaders/fx/alien_map.frag
+    - shaders/fx/automaton.frag
     - shaders/fx/bit_crush.frag
+    - shaders/fx/bit_planes.frag
     - shaders/fx/block_glitch.frag
     - shaders/fx/bloom.frag
+    - shaders/fx/blueprint.frag
     - shaders/fx/bokeh_blur.frag
+    - shaders/fx/brick_wall.frag
     - shaders/fx/bricks_toy.frag
+    - shaders/fx/brushed_metal.frag
+    - shaders/fx/bubbles.frag
     - shaders/fx/bulge.frag
     - shaders/fx/cartoon.frag
+    - shaders/fx/caustics.frag
+    - shaders/fx/chalk.frag
+    - shaders/fx/channel_blur.frag
     - shaders/fx/channel_mixer.frag
+    - shaders/fx/channel_slip.frag
     - shaders/fx/channel_swap.frag
+    - shaders/fx/chroma_blur.frag
+    - shaders/fx/circle_mosaic.frag
     - shaders/fx/clarity.frag
     - shaders/fx/cmyk_print.frag
+    - shaders/fx/collage.frag
     - shaders/fx/color_exchange.frag
+    - shaders/fx/color_flow.frag
+    - shaders/fx/color_fold.frag
+    - shaders/fx/color_vision.frag
     - shaders/fx/colorize.frag
+    - shaders/fx/comic.frag
+    - shaders/fx/complex_power.frag
     - shaders/fx/contours.frag
     - shaders/fx/contrast.frag
     - shaders/fx/copy_transform.frag
+    - shaders/fx/cracks.frag
+    - shaders/fx/cross_stitch.frag
     - shaders/fx/crosshatch.frag
     - shaders/fx/crt.frag
     - shaders/fx/crystal.frag
@@ -82,98 +103,169 @@ flutter:
     - shaders/fx/curl_flow.frag
     - shaders/fx/curve_bender.frag
     - shaders/fx/curves_rgb.frag
+    - shaders/fx/cyanotype.frag
+    - shaders/fx/cylinder.frag
+    - shaders/fx/datamosh.frag
+    - shaders/fx/depth_layers.frag
     - shaders/fx/dither.frag
     - shaders/fx/dream_glow.frag
+    - shaders/fx/drop_shadow.frag
     - shaders/fx/droste.frag
     - shaders/fx/duotone.frag
     - shaders/fx/echo_trail.frag
+    - shaders/fx/edge_echo.frag
     - shaders/fx/edges.frag
     - shaders/fx/emboss.frag
     - shaders/fx/engraving.frag
+    - shaders/fx/equalize_glow.frag
     - shaders/fx/erode.frag
     - shaders/fx/feedback.frag
     - shaders/fx/film_grain.frag
     - shaders/fx/film_look.frag
+    - shaders/fx/fog.frag
     - shaders/fx/folds.frag
+    - shaders/fx/frost.frag
     - shaders/fx/frosted.frag
     - shaders/fx/gaussian_blur.frag
+    - shaders/fx/gen_apollonian.frag
+    - shaders/fx/gen_aurora.frag
+    - shaders/fx/gen_carpet.frag
     - shaders/fx/gen_cells.frag
+    - shaders/fx/gen_circuit.frag
     - shaders/fx/gen_clouds.frag
+    - shaders/fx/gen_confetti.frag
     - shaders/fx/gen_conic.frag
+    - shaders/fx/gen_fire.frag
+    - shaders/fx/gen_flowlines.frag
+    - shaders/fx/gen_galaxy.frag
+    - shaders/fx/gen_gradient_mesh.frag
+    - shaders/fx/gen_hexgrid.frag
+    - shaders/fx/gen_ink.frag
     - shaders/fx/gen_julia.frag
+    - shaders/fx/gen_lava.frag
+    - shaders/fx/gen_lightning.frag
     - shaders/fx/gen_lights.frag
     - shaders/fx/gen_linear.frag
+    - shaders/fx/gen_mandelbrot.frag
     - shaders/fx/gen_marble.frag
     - shaders/fx/gen_moire.frag
+    - shaders/fx/gen_newton.frag
+    - shaders/fx/gen_opart.frag
     - shaders/fx/gen_orbit.frag
+    - shaders/fx/gen_plaid.frag
     - shaders/fx/gen_plasma.frag
     - shaders/fx/gen_radial.frag
+    - shaders/fx/gen_ripples.frag
+    - shaders/fx/gen_rose.frag
     - shaders/fx/gen_solid.frag
     - shaders/fx/gen_spirograph.frag
+    - shaders/fx/gen_starpattern.frag
     - shaders/fx/gen_stars.frag
     - shaders/fx/gen_stripes.frag
     - shaders/fx/gen_sunburst.frag
+    - shaders/fx/gen_synthwave.frag
     - shaders/fx/gen_topo.frag
     - shaders/fx/gen_truchet.frag
+    - shaders/fx/ghost_vision.frag
     - shaders/fx/glass_tiles.frag
+    - shaders/fx/glitter.frag
+    - shaders/fx/glyphs.frag
     - shaders/fx/god_rays.frag
     - shaders/fx/gradient_map.frag
+    - shaders/fx/graph_paper.frag
     - shaders/fx/halation.frag
     - shaders/fx/halftone.frag
     - shaders/fx/hex_mosaic.frag
     - shaders/fx/high_pass.frag
+    - shaders/fx/hologram.frag
     - shaders/fx/hue_isolate.frag
     - shaders/fx/hue_quantize.frag
     - shaders/fx/hue_sat.frag
+    - shaders/fx/hue_wave.frag
     - shaders/fx/hyper_tile.frag
     - shaders/fx/infrared.frag
+    - shaders/fx/ink_wash.frag
     - shaders/fx/interlace.frag
     - shaders/fx/invert.frag
+    - shaders/fx/iso_cubes.frag
     - shaders/fx/jpeg_rot.frag
+    - shaders/fx/julia_lens.frag
     - shaders/fx/kaleidoscope.frag
+    - shaders/fx/knit.frag
+    - shaders/fx/led_wall.frag
     - shaders/fx/lens_distort.frag
     - shaders/fx/lens_flare.frag
     - shaders/fx/levels.frag
     - shaders/fx/light_leak.frag
+    - shaders/fx/linocut.frag
     - shaders/fx/liquid_marble.frag
+    - shaders/fx/local_tone.frag
     - shaders/fx/luma_bands.frag
     - shaders/fx/melt.frag
     - shaders/fx/metallic.frag
     - shaders/fx/mirror.frag
+    - shaders/fx/mirror_glitch.frag
     - shaders/fx/mobius.frag
     - shaders/fx/mono_mixer.frag
     - shaders/fx/motion_blur.frag
     - shaders/fx/neon.frag
+    - shaders/fx/night_vision.frag
     - shaders/fx/noise_warp.frag
     - shaders/fx/oil_paint.frag
+    - shaders/fx/opponent.frag
+    - shaders/fx/palette_snap.frag
     - shaders/fx/paper.frag
     - shaders/fx/pencil.frag
     - shaders/fx/perspective_tunnel.frag
     - shaders/fx/photocopy.frag
     - shaders/fx/picture_frame.frag
+    - shaders/fx/pixel_rain.frag
     - shaders/fx/pixel_stretch.frag
     - shaders/fx/pixelate.frag
+    - shaders/fx/pointillism.frag
     - shaders/fx/polar.frag
     - shaders/fx/posterize.frag
     - shaders/fx/quad_exposure.frag
+    - shaders/fx/quadtree.frag
+    - shaders/fx/radial_focus.frag
+    - shaders/fx/rain_glass.frag
+    - shaders/fx/rainbow_flare.frag
     - shaders/fx/rainbow_shadows.frag
+    - shaders/fx/random_matrix.frag
     - shaders/fx/rgb_shift.frag
+    - shaders/fx/ring_shift.frag
     - shaders/fx/ripple.frag
+    - shaders/fx/rust.frag
+    - shaders/fx/scales.frag
     - shaders/fx/scratches.frag
     - shaders/fx/self_displace.frag
+    - shaders/fx/shape_window.frag
     - shaders/fx/sharpen.frag
+    - shaders/fx/shatter.frag
     - shaders/fx/shear_slices.frag
+    - shaders/fx/sine_warp.frag
     - shaders/fx/slice_glitch.frag
     - shaders/fx/solarize.frag
+    - shaders/fx/sphere.frag
     - shaders/fx/spin_blur.frag
+    - shaders/fx/spiral_halftone.frag
     - shaders/fx/split_tone.frag
+    - shaders/fx/spot_color.frag
+    - shaders/fx/spotlight.frag
+    - shaders/fx/square_kaleido.frag
     - shaders/fx/stained_glass.frag
     - shaders/fx/streaks.frag
+    - shaders/fx/stretch_bands.frag
+    - shaders/fx/surface_blur.frag
     - shaders/fx/swirl.frag
+    - shaders/fx/swirl_grid.frag
+    - shaders/fx/sync_roll.frag
+    - shaders/fx/technicolor.frag
     - shaders/fx/temperature.frag
     - shaders/fx/threshold.frag
     - shaders/fx/tiles.frag
     - shaders/fx/tilt_shift.frag
+    - shaders/fx/triangle_kaleido.frag
     - shaders/fx/triangles.frag
     - shaders/fx/tritone.frag
     - shaders/fx/turing.frag
@@ -181,10 +273,16 @@ flutter:
     - shaders/fx/vibrance.frag
     - shaders/fx/vignette.frag
     - shaders/fx/voronoi_mosaic.frag
+    - shaders/fx/warhol.frag
     - shaders/fx/water.frag
+    - shaders/fx/water_drops.frag
     - shaders/fx/watercolor.frag
+    - shaders/fx/wave_lines.frag
+    - shaders/fx/wave_tear.frag
     - shaders/fx/waves.frag
     - shaders/fx/weave.frag
+    - shaders/fx/wood.frag
+    - shaders/fx/zone_color.frag
     - shaders/fx/zoom_blur.frag
     - shaders/fx/zoom_echo.frag
     # shaders:end

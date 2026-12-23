@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/engine/renderer.dart';
 import 'package:mutagen/session.dart';
@@ -57,7 +58,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(find.text('Swirl'), findsOneWidget);
-    final angle = find.byType(Slider).first;
+    final angle = find.byType(Slider).at(1);
     await tester.drag(angle, const Offset(80, 0));
     await tester.pump();
     expect(find.text('160°'), findsNothing);
@@ -68,15 +69,27 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Add filter'));
-    await settle(() => find.byType(TextField).evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search filters'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'kaleido');
     await tester.pumpAndSettle();
+    await settle(() => find.text('Kaleidoscope').evaluate().isNotEmpty);
     await tester.tap(find.text('Kaleidoscope'));
     await tester.pumpAndSettle();
+    // Choose a blend mode from the page of previews.
+    await tester.ensureVisible(find.text('Normal').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Normal'));
+    await settle(() => find.text('Multiply').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Multiply'));
+    await tester.pumpAndSettle();
+    expect(find.text('Multiply'), findsWidgets);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(kept!.genes.map((g) => g.filterId), ['swirl', 'kaleidoscope']);
+    expect(kept!.genes.last.blend, BlendKind.multiply);
     expect(kept!.genes.first.values.first, isNot(160));
     expect(tester.takeException(), isNull);
     s.dispose();

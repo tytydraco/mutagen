@@ -2,7 +2,8 @@
 
 Make art by mutation. Open a picture, or start from nothing, and pick your
 favourite from a grid of variations. Each pick becomes the parent of the next
-batch. At any point you can tune every filter, blend mode and mask by hand.
+batch. Or choose from the whole list of filters yourself, each previewed on your
+picture, and tune every setting, blend mode and mask by hand.
 
 One Flutter codebase for Android, iOS, macOS, Windows, Linux and the web.
 

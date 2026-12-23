@@ -64,6 +64,20 @@ void main() {
     });
   }
 
+  for (final a in AffectKind.values) {
+    test('affects ${a.name}', () async {
+      await check('~affects_${a.name}', Genome([Gene(filterId: 'gen_plasma', affects: a)]));
+    });
+  }
+
+  test('a filter can start from the original picture', () async {
+    final r = await check('_original_source', Genome([
+      Gene(filterId: 'gen_solid'),
+      Gene(filterId: 'hue_sat', values: const [0, 1, 0], fromOriginal: true),
+    ]));
+    expect(r.distance(before), lessThan(0.01));
+  });
+
   test('zero opacity leaves the picture alone', () async {
     final r = await check('_zero', Genome([Gene(filterId: 'invert', opacity: 0)]));
     expect(r.distance(before), lessThan(0.01));

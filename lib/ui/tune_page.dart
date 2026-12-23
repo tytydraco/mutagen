@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,14 +10,21 @@ import '../session.dart';
 import 'controls.dart';
 import 'filter_browser.dart';
 import 'images.dart';
+import 'previews.dart';
 import 'theme.dart';
+
+/// One version of a gene to choose from.
+typedef GeneOption = ({Gene gene, String label, String? group});
 
 /// Edit a recipe by hand. Pops with the new [Genome], or null if unchanged.
 class TunePage extends StatefulWidget {
-  const TunePage({super.key, required this.session, required this.genome});
+  const TunePage({super.key, required this.session, required this.genome, this.adding});
 
   final Session session;
   final Genome genome;
+
+  /// A filter to add on opening.
+  final FilterSpec? adding;
 
   @override
   State<TunePage> createState() => _TunePageState();
@@ -26,12 +32,25 @@ class TunePage extends StatefulWidget {
 
 class _TunePageState extends State<TunePage> {
   late Genome _g = widget.genome;
+  late final _original = widget.session.thumb.clone();
   final List<Genome> _undo = [], _redo = [];
   // Which card is open, and a key per gene so that cards keep their identity.
   late int _open = _g.genes.length - 1;
   late List<Key> _keys = [for (final _ in _g.genes) UniqueKey()];
   bool _comparing = false;
   final _mutator = Mutator(math.Random());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.adding case final f?) _insert(f);
+  }
+
+  @override
+  void dispose() {
+    _original.dispose();
+    super.dispose();
+  }
 
   bool get _changed => !identical(_g, widget.genome);
 
@@ -58,22 +77,61 @@ class _TunePageState extends State<TunePage> {
     });
   }
 
+  void _insert(FilterSpec spec) {
+    _checkpoint();
+    _g = _g.insert(_g.genes.length, Gene(filterId: spec.id, seed: math.Random().nextInt(1000).toDouble()));
+    _keys = [..._keys, UniqueKey()];
+    _open = _g.genes.length - 1;
+  }
+
   Future<void> _add() async {
-    // Preview each filter on the picture as it looks now.
-    final ui.Image base = await widget.session.renderer.render(_g, widget.session.thumb);
+    final spec = await Navigator.push(
+      context,
+      MaterialPageRoute<FilterSpec>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('Add a filter')),
+          body: SafeArea(
+            child: FilterBrowser(
+                session: widget.session, genome: _g, onPick: (f) => Navigator.pop(context, f)),
+          ),
+        ),
+      ),
+    );
+    if (spec != null && mounted) setState(() => _insert(spec));
+  }
+
+  /// Opens a page of different versions of gene [i], each drawn as the whole
+  /// recipe would come out with it.
+  Future<void> _browse(int i, String title, List<GeneOption> Function() make, {bool shuffle = false}) async {
+    final renderer = widget.session.renderer;
+    final after = _g.genes.sublist(i + 1), now = _g.genes[i];
+    final base = await renderer.render(Genome(_g.genes.sublist(0, i)), _original);
     if (!mounted) return base.dispose();
-    final route = MaterialPageRoute<FilterSpec>(
-        builder: (_) => FilterBrowser(renderer: widget.session.renderer, base: base));
-    final spec = await Navigator.push(context, route);
+    final route = MaterialPageRoute<Gene>(
+      builder: (_) => PreviewPage<Gene>(
+        title: title,
+        renderer: renderer,
+        base: base,
+        original: _original,
+        canShuffle: shuffle,
+        isSelected: (g) => identical(g, now),
+        make: () => [
+          for (final o in make())
+            PreviewItem(o.gene, Genome([o.gene.copyWith(enabled: true), ...after]), o.label, group: o.group),
+        ],
+      ),
+    );
+    final gene = await Navigator.push(context, route);
     // The page is still sliding away and may yet draw from this image.
     route.completed.then((_) => base.dispose());
-    if (spec == null || !mounted) return;
-    _checkpoint();
-    setState(() {
-      _g = _g.insert(_g.genes.length, Gene(filterId: spec.id, seed: math.Random().nextInt(1000).toDouble()));
-      _keys = [..._keys, UniqueKey()];
-      _open = _g.genes.length - 1;
-    });
+    if (gene != null && !identical(gene, now) && mounted) _change(_g.replace(i, gene));
+  }
+
+  void _variations(int i) {
+    final gene = _g.genes[i];
+    _browse(i, 'Variations', shuffle: true, () => [
+          for (var k = 0; k < 30; k++) (gene: _mutator.redraw(gene), label: '', group: null),
+        ]);
   }
 
   void _remove(int i) {
@@ -156,8 +214,10 @@ class _TunePageState extends State<TunePage> {
               onToggleOpen: () => setState(() => _open = _open == i ? -1 : i),
               onStart: _checkpoint,
               onChanged: (gene) => _set(_g.replace(i, gene)),
+              onBrowse: (title, make) => _browse(i, title, make),
+              onVariations: () => _variations(i),
               onRandomize: () => _change(_g.replace(i, _mutator.tweakGene(_g.genes[i], 0.8))),
-              onDuplicate: _g.genes.length < maxGenes ? () => _duplicate(i) : null,
+              onDuplicate: _g.genes.length < maxGenesByHand ? () => _duplicate(i) : null,
               onRemove: () => _remove(i),
             ),
           );
@@ -189,9 +249,9 @@ class _TunePageState extends State<TunePage> {
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: _g.genes.length < maxGenes ? _add : null,
+          onPressed: _g.genes.length < maxGenesByHand ? _add : null,
           icon: const Icon(Icons.add),
-          label: Text(_g.genes.length < maxGenes ? 'Add filter' : '$maxGenes filters is the limit'),
+          label: Text(_g.genes.length < maxGenesByHand ? 'Add filter' : '$maxGenesByHand filters is the limit'),
         ),
         body: SafeArea(
           child: LayoutBuilder(
@@ -220,6 +280,8 @@ class _GeneCard extends StatelessWidget {
     required this.onToggleOpen,
     required this.onStart,
     required this.onChanged,
+    required this.onBrowse,
+    required this.onVariations,
     required this.onRandomize,
     required this.onDuplicate,
     required this.onRemove,
@@ -228,7 +290,8 @@ class _GeneCard extends StatelessWidget {
   final int index;
   final Gene gene;
   final bool open;
-  final VoidCallback onToggleOpen, onStart, onRandomize, onRemove;
+  final VoidCallback onToggleOpen, onStart, onVariations, onRandomize, onRemove;
+  final void Function(String title, List<GeneOption> Function() make) onBrowse;
   final VoidCallback? onDuplicate;
   final ValueChanged<Gene> onChanged;
 
@@ -245,12 +308,27 @@ class _GeneCard extends StatelessWidget {
         onChanged: (t) => onChanged(make(t)),
       );
 
+  /// A choice among [options], where [make] gives the gene with one chosen.
+  Widget _choice<T extends Enum>(String label, List<T> options, T now, String Function(T) name, Gene Function(T) make,
+          {String Function(T)? group}) =>
+      OptionPicker(
+        label: label,
+        options: [for (final o in options) name(o)],
+        index: options.indexOf(now),
+        onChanged: (i) => _set(make(options[i])),
+        onBrowse: () => onBrowse(label, () => [
+              for (final o in options)
+                (gene: o == now ? gene : make(o), label: name(o), group: group?.call(o)),
+            ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final spec = gene.spec;
     final summary = [
       gene.blend.label,
       if (gene.opacity < 1) '${(gene.opacity * 100).round()}%',
+      if (gene.affects != AffectKind.all) gene.affects.label.toLowerCase(),
       if (gene.mask != MaskKind.none) gene.mask.label.toLowerCase(),
     ].join(', ');
     return Card(
@@ -303,31 +381,41 @@ class _GeneCard extends StatelessWidget {
           ),
         ),
         if (open) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: FilledButton.tonalIcon(
+                onPressed: onVariations, icon: const Icon(Icons.grid_view, size: 20), label: const Text('See variations')),
+          ),
+          _choice('Blend mode', blendsByGroup, gene.blend, (b) => b.label, (b) => gene.copyWith(blend: b),
+              group: (b) => b.group),
+          _fraction('Opacity', gene.opacity, (v) => gene.copyWith(opacity: v)),
+          const Divider(height: 20, indent: 16, endIndent: 16),
           for (final (i, p) in spec.params.indexed)
             ParamControl(
               spec: p,
               value: gene.values[i],
               onStart: onStart,
               onChanged: (v) => onChanged(gene.withValue(i, v)),
+              onBrowse: () => onBrowse('${spec.name}: ${p.name.toLowerCase()}', () => [
+                    for (final (k, c) in p.choices.indexed)
+                      (gene: k == gene.values[i] ? gene : gene.withValue(i, k.toDouble()), label: c, group: null),
+                  ]),
             ),
           const Divider(height: 20, indent: 16, endIndent: 16),
-          OptionPicker(
-            label: 'Blend mode',
-            options: [for (final b in BlendKind.values) b.label],
-            index: gene.blend.index,
-            onChanged: (i) => _set(gene.copyWith(blend: BlendKind.values[i])),
-          ),
-          _fraction('Opacity', gene.opacity, (v) => gene.copyWith(opacity: v)),
-          OptionPicker(
-            label: 'Where',
-            options: [for (final m in MaskKind.values) m.label],
-            index: gene.mask.index,
-            onChanged: (i) => _set(gene.copyWith(mask: MaskKind.values[i])),
-          ),
+          _choice('Changes', AffectKind.values, gene.affects, (a) => a.label, (a) => gene.copyWith(affects: a)),
+          if (index > 0)
+            SwitchListTile(
+              dense: true,
+              title: const Text('Start from the original picture', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('Then blend over the filters above', style: TextStyle(fontSize: 13)),
+              value: gene.fromOriginal,
+              onChanged: (v) => _set(gene.copyWith(fromOriginal: v)),
+            ),
+          _choice('Where', MaskKind.values, gene.mask, (m) => m.label, (m) => gene.copyWith(mask: m)),
           if (gene.mask != MaskKind.none) ...[
             _fraction('Position', gene.maskPosition, (v) => gene.copyWith(maskPosition: v)),
             _fraction('Edge softness', gene.maskSoftness, (v) => gene.copyWith(maskSoftness: v)),
-            if (gene.mask.hasScale)
+            if (gene.mask.scaled)
               LabeledSlider(
                 label: 'Scale',
                 valueText: gene.maskScale.toStringAsFixed(1),
@@ -355,7 +443,7 @@ class _GeneCard extends StatelessWidget {
             child: Wrap(alignment: WrapAlignment.spaceBetween, children: [
               TextButton.icon(
                   onPressed: onRandomize, icon: const Icon(Icons.casino_outlined), label: const Text('Randomize')),
-              if (spec.seeded || gene.mask == MaskKind.noise) TextButton.icon(
+              if (spec.seeded || gene.mask.seeded) TextButton.icon(
                   onPressed: () => _set(gene.copyWith(seed: math.Random().nextInt(1000).toDouble())),
                   icon: const Icon(Icons.grain),
                   label: const Text('New pattern')),

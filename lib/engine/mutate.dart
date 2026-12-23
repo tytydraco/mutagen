@@ -7,7 +7,8 @@ import 'genome.dart';
 
 typedef Mutant = ({Genome genome, String label});
 
-const maxGenes = 10;
+/// How many filters mutation will stack up, and how many you can.
+const maxGenes = 10, maxGenesByHand = 24;
 
 /// Makes variations of a [Genome].
 class Mutator {
@@ -82,8 +83,18 @@ class Mutator {
       blend: blend,
       opacity: opacity,
     );
-    return _chance(0.18) ? _withMask(gene) : gene;
+    final special = _chance(0.12)
+        ? gene.copyWith(affects: _pick(AffectKind.values.sublist(1)))
+        // Over the result so far, this only shows when something lets it through.
+        : gene.copyWith(fromOriginal: blend != BlendKind.normal && _chance(0.08));
+    return _chance(0.18) ? _withMask(special) : special;
   }
+
+  /// The same filter, used the same way, with new settings.
+  Gene redraw(Gene gene) => gene.copyWith(
+        values: [for (final p in gene.spec.params) _randomValue(p)],
+        seed: rng.nextInt(1000).toDouble(),
+      );
 
   /// Picks the category first, so big categories don't crowd out small ones.
   FilterSpec _pickFilter() {
@@ -108,6 +119,10 @@ class Mutator {
       BlendKind.grainExtract, BlendKind.color, BlendKind.luminosity, BlendKind.lighten,
       BlendKind.darken, BlendKind.linearLight, BlendKind.dodge, BlendKind.hue,
       BlendKind.negation, BlendKind.pinLight, BlendKind.vividLight, BlendKind.divide,
+      BlendKind.interpolate, BlendKind.softDodge, BlendKind.softBurn, BlendKind.geometricMean,
+      BlendKind.gammaDark, BlendKind.gammaLight, BlendKind.hueShift, BlendKind.addColor,
+      BlendKind.lumaMultiply, BlendKind.lumaScreen, BlendKind.equivalence, BlendKind.lighterColor,
+      BlendKind.darkerColor, BlendKind.overflow, BlendKind.interference, BlendKind.rings,
     ];
     if (f.isGenerator) return (_pick(rich), _between(0.35, 0.95));
     final plain = switch (f.category) { 'Layer' => 0.3, 'Distort' => 0.75, _ => 0.65 };

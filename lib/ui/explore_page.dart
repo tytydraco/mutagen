@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
+import '../engine/mutate.dart';
 import '../platform/platform.dart' as platform;
 import '../session.dart';
+import 'filter_browser.dart';
 import 'images.dart';
 import 'recipes_page.dart';
 import 'theme.dart';
@@ -35,9 +38,16 @@ class _ExplorePageState extends State<ExplorePage> {
   Future<T?> _push<T>(Widget page) =>
       Navigator.push<T>(context, MaterialPageRoute(builder: (_) => page));
 
-  Future<void> _tune([Genome? from]) async {
-    final g = await _push<Genome>(TunePage(session: s, genome: from ?? s.current.genome));
-    if (g != null) await s.adopt(g, 'Tuned by hand');
+  Future<void> _tune([Genome? from, FilterSpec? adding]) async {
+    final g = await _push<Genome>(TunePage(session: s, genome: from ?? s.current.genome, adding: adding));
+    if (g != null) await s.adopt(g, adding?.name ?? 'Tuned by hand');
+  }
+
+  void _addFilter(FilterSpec f) {
+    if (s.current.genome.genes.length >= maxGenesByHand) {
+      return _say('This picture has $maxGenesByHand filters, which is the limit. Remove one in Tune first.');
+    }
+    _tune(null, f);
   }
 
   Future<void> _openPhoto() async {
@@ -221,7 +231,8 @@ class _ExplorePageState extends State<ExplorePage> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: s,
         builder: (context, _) => CallbackShortcuts(
-          bindings: {
+          // While the filter list is open these keys may be typing a search.
+          bindings: s.browsing ? const {} : {
             const SingleActivator(LogicalKeyboardKey.space): s.mutate,
             const SingleActivator(LogicalKeyboardKey.keyE): _tune,
             const SingleActivator(LogicalKeyboardKey.keyT): () => _push<void>(TreePage(session: s)),
@@ -270,22 +281,31 @@ class _ExplorePageState extends State<ExplorePage> {
                             onBack: s.current.parent == null ? null : _back,
                           );
                           final strip = _LineageStrip(session: s, onTree: () => _push<void>(TreePage(session: s)));
-                          final grid = _VariationGrid(session: s, onOpen: _inspect);
-                          final bar = _MutateBar(session: s, onSettings: _settings);
+                          final explore = ColoredBox(
+                            color: panel,
+                            child: Column(children: [
+                              _PanelSwitch(session: s),
+                              if (s.browsing)
+                                Expanded(
+                                  child: FilterBrowser(
+                                      session: s, genome: s.current.genome, onPick: _addFilter),
+                                )
+                              else ...[
+                                Expanded(child: _VariationGrid(session: s, onOpen: _inspect)),
+                                _MutateBar(session: s, onSettings: _settings),
+                              ],
+                            ]),
+                          );
                           if (box.maxWidth >= 800) {
                             return Row(children: [
                               Expanded(flex: 5, child: Column(children: [Expanded(child: hero), strip])),
-                              Expanded(
-                                  flex: 6,
-                                  child: ColoredBox(
-                                      color: panel, child: Column(children: [Expanded(child: grid), bar]))),
+                              Expanded(flex: 6, child: explore),
                             ]);
                           }
                           return Column(children: [
                             SizedBox(height: box.maxHeight * 0.36, child: hero),
                             strip,
-                            Expanded(child: ColoredBox(color: panel, child: grid)),
-                            ColoredBox(color: panel, child: bar),
+                            Expanded(child: explore),
                           ]);
                         },
                       ),
@@ -403,6 +423,30 @@ class _LineageStrip extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Lets mutation suggest what comes next, or picks it from every filter.
+class _PanelSwitch extends StatelessWidget {
+  const _PanelSwitch({required this.session});
+
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            segments: [
+              const ButtonSegment(value: false, label: Text('Mutations')),
+              ButtonSegment(value: true, label: Text('All ${allFilters.length} filters')),
+            ],
+            selected: {session.browsing},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => session.setBrowsing(v.first),
+          ),
+        ),
+      );
 }
 
 class _VariationGrid extends StatelessWidget {

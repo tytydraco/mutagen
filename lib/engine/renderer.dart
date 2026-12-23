@@ -41,15 +41,26 @@ class Renderer {
   }
 
   /// Renders [g] over [base] at the size of [base]. The caller owns the result.
-  Future<ui.Image> render(Genome g, ui.Image base) async {
-    await prepare(g);
+  ///
+  /// [original] is what genes with [Gene.fromOriginal] read, if not [base].
+  Future<ui.Image> render(Genome g, ui.Image base, {ui.Image? original}) async {
+    // The caller may dispose its images while the shaders load.
     var img = base.clone();
-    for (final gene in g.active) {
-      final next = _apply(await _program(_path(gene)), gene, img);
+    final untouched = (original ?? base).clone();
+    try {
+      await prepare(g);
+      for (final gene in g.active) {
+        final next = _apply(await _program(_path(gene)), gene, img, untouched);
+        img.dispose();
+        img = next;
+      }
+      return img;
+    } catch (_) {
       img.dispose();
-      img = next;
+      rethrow;
+    } finally {
+      untouched.dispose();
     }
-    return img;
   }
 
   /// Like [render], but finishes each step before starting the next so that a
@@ -58,7 +69,7 @@ class Renderer {
     var img = base.clone();
     final genes = g.active.toList();
     for (final (i, gene) in genes.indexed) {
-      final next = await render(Genome([gene]), img);
+      final next = await render(Genome([gene]), img, original: base);
       img.dispose();
       // Reading one pixel back makes the GPU finish.
       final probe = resize(next, 1, 1);
@@ -70,9 +81,9 @@ class Renderer {
     return img;
   }
 
-  ui.Image _apply(ui.FragmentProgram fx, Gene g, ui.Image input) {
+  ui.Image _apply(ui.FragmentProgram fx, Gene g, ui.Image input, ui.Image original) {
     final spec = g.spec;
-    var img = input.clone();
+    var img = (g.fromOriginal ? original : input).clone();
     for (var pass = 0; pass < spec.passes; pass++) {
       ui.Image? blurred;
       if (spec.blurParam case final p?) {
@@ -83,13 +94,15 @@ class Renderer {
       blurred?.dispose();
       img = next;
     }
-    final needsCompose = g.opacity < 1 || g.blend.index != 0 || g.mask.index != 0;
+    final needsCompose =
+        g.opacity < 1 || g.blend.index != 0 || g.mask.index != 0 || g.affects.index != 0;
     if (!needsCompose) return img;
 
     final s = _compose.fragmentShader();
     _set4(s, 'uRes', input.width.toDouble(), input.height.toDouble(), _flip, g.seed);
     _set4(s, 'uA', g.opacity, g.blend.index.toDouble(), g.mask.index.toDouble(), g.maskInvert ? 1 : 0);
     _set4(s, 'uB', g.maskPosition, g.maskSoftness, g.maskScale, g.maskAngle * math.pi / 180);
+    _set4(s, 'uC', g.affects.index.toDouble(), 0, 0, 0);
     s.setImageSampler(0, input, filterQuality: ui.FilterQuality.low);
     s.setImageSampler(1, img, filterQuality: ui.FilterQuality.low);
     final out = _draw(s, input.width, input.height);
