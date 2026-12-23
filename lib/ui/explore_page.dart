@@ -3,15 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/canvas.dart';
 import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
 import '../engine/mutate.dart';
 import '../platform/platform.dart' as platform;
 import '../session.dart';
+import 'canvas_page.dart';
+import 'controls.dart';
 import 'filter_browser.dart';
 import 'images.dart';
 import 'recipes_page.dart';
+import 'settings_page.dart';
+import 'size_fields.dart';
 import 'theme.dart';
 import 'tree_page.dart';
 import 'tune_page.dart';
@@ -69,25 +74,18 @@ class _ExplorePageState extends State<ExplorePage> {
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Open a picture'),
-            onTap: () {
-              Navigator.pop(context);
-              _openPhoto();
-            },
-          ),
-          for (final (name, aspect, icon) in [
-            ('Start from nothing, square', 1.0, Icons.crop_square),
-            ('Start from nothing, tall', 9 / 16, Icons.crop_portrait),
-            ('Start from nothing, wide', 16 / 9, Icons.crop_landscape),
+          for (final (icon, title, act) in [
+            (Icons.photo_library_outlined, 'Open a picture', _openPhoto),
+            (Icons.crop_square, 'Start from an empty canvas', _newCanvas),
+            if (s.current.genome.genes.isNotEmpty)
+              (Icons.layers_outlined, 'Start from the current result', _startFromResult),
           ])
             ListTile(
               leading: Icon(icon),
-              title: Text(name),
+              title: Text(title),
               onTap: () {
                 Navigator.pop(context);
-                s.openBlank(aspect);
+                act();
               },
             ),
           const Padding(
@@ -100,7 +98,41 @@ class _ExplorePageState extends State<ExplorePage> {
     );
   }
 
-  Future<void> _export() async {
+  Future<void> _newCanvas() async {
+    final c = await _push<(int, int, int)>(const NewCanvasPage());
+    if (c == null) return;
+    final (w, h, color) = c;
+    await s.openBlank(w, h, color);
+  }
+
+  Future<void> _editCanvas() async {
+    final spec = await _push<CanvasSpec>(CanvasPage(session: s));
+    if (spec != null) await s.setCanvas(spec);
+  }
+
+  Future<void> _startFromResult() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Start from this result?'),
+        content: const Text('Its filters become part of the picture, so you can no longer tune or undo them. '
+            'Save the recipe first if you may want it again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start')),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final done = await _withProgress('Drawing the picture', (p) async {
+      await s.startFromResult(p);
+      return true;
+    });
+    if (done == null && mounted) _say("This device couldn't draw the picture at full size.");
+  }
+
+  /// Shows a progress bar during [work]. Returns null if it fails.
+  Future<T?> _withProgress<T>(String title, Future<T> Function(void Function(double)) work) async {
     final progress = ValueNotifier(0.0);
     showDialog<void>(
       context: context,
@@ -108,7 +140,7 @@ class _ExplorePageState extends State<ExplorePage> {
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          title: Text('Drawing at ${s.exportSize.$1} × ${s.exportSize.$2}'),
+          title: Text(title),
           content: ValueListenableBuilder(
             valueListenable: progress,
             builder: (_, v, _) => LinearProgressIndicator(value: v == 0 || v == 1 ? null : v),
@@ -116,18 +148,31 @@ class _ExplorePageState extends State<ExplorePage> {
         ),
       ),
     );
-    Uint8List? png;
+    T? result;
     try {
-      png = await s.exportPng((v) => progress.value = v);
+      result = await work((v) => progress.value = v);
     } catch (e) {
       debugPrint('$e');
     }
+    if (mounted) Navigator.pop(context);
+    return result;
+  }
+
+  Future<void> _export() async {
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _SaveSheet(session: s),
+    );
+    if (go != true || !mounted) return;
+    final size = s.exportCanvas, jpeg = s.saveAsJpeg;
+    final file = await _withProgress('Drawing at ${size.width} × ${size.height}', s.export);
     if (!mounted) return;
-    Navigator.pop(context);
-    if (png == null) return _say("This device couldn't draw the picture at full size.");
+    if (file == null) return _say("This device couldn't draw the picture at that size.");
     try {
       final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '-');
-      final where = await platform.savePng(png, 'mutagen-$stamp');
+      final where = await platform.savePicture(file, 'mutagen-$stamp', jpeg: jpeg);
       if (where != null && mounted) _say('Saved to $where.');
     } catch (e) {
       debugPrint('$e');
@@ -159,48 +204,7 @@ class _ExplorePageState extends State<ExplorePage> {
     _say('Recipe saved. Use it on any picture.');
   }
 
-  void _settings() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => ListenableBuilder(
-        listenable: s,
-        builder: (context, _) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Mutation can use', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                for (final c in filterCategories)
-                  FilterChip(
-                    label: Text(c),
-                    selected: s.categories.contains(c),
-                    onSelected: (_) => s.toggleCategory(c),
-                  ),
-              ]),
-              if (s.categories.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('With none chosen, mutation only adjusts the filters already in use.',
-                      style: TextStyle(color: inkSoft, fontSize: 13)),
-                ),
-              const SizedBox(height: 20),
-              const Text('Variations at a time', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-              const SizedBox(height: 10),
-              SegmentedButton<int>(
-                segments: [for (final n in {6, 9, 12, 20, s.batchSize}.toList()..sort()) ButtonSegment(value: n, label: Text('$n'))],
-                selected: {s.batchSize},
-                showSelectedIcon: false,
-                onSelectionChanged: (v) => s.setBatchSize(v.first),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
+  void _settings() => _push<void>(SettingsPage(session: s));
 
   Future<void> _inspect(Variation v) async {
     final act = await _push<String>(_InspectPage(session: s, variation: v));
@@ -238,6 +242,7 @@ class _ExplorePageState extends State<ExplorePage> {
             const SingleActivator(LogicalKeyboardKey.keyT): () => _push<void>(TreePage(session: s)),
             const SingleActivator(LogicalKeyboardKey.keyO): _openPhoto,
             const SingleActivator(LogicalKeyboardKey.keyS): _export,
+            const SingleActivator(LogicalKeyboardKey.keyC): _editCanvas,
             const SingleActivator(LogicalKeyboardKey.backspace): _back,
             for (final (i, k) in [
               LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, //
@@ -259,14 +264,22 @@ class _ExplorePageState extends State<ExplorePage> {
                       icon: const Icon(Icons.add_photo_alternate_outlined),
                       tooltip: 'New picture'),
                   IconButton(
-                      onPressed: s.isReady ? _recipes : null,
-                      icon: const Icon(Icons.bookmarks_outlined),
-                      tooltip: 'Recipes'),
+                      onPressed: s.isReady ? _editCanvas : null,
+                      icon: const Icon(Icons.crop),
+                      tooltip: 'Canvas size and crop'),
                   IconButton(
                       onPressed: s.isReady ? _export : null,
                       icon: const Icon(Icons.save_alt),
                       tooltip: 'Save picture'),
-                  const SizedBox(width: 4),
+                  PopupMenuButton<VoidCallback>(
+                    enabled: s.isReady,
+                    onSelected: (act) => act(),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: _recipes, child: const Text('Recipes')),
+                      PopupMenuItem(value: () => _push<void>(TreePage(session: s)), child: const Text('Family tree')),
+                      PopupMenuItem(value: _settings, child: const Text('Settings')),
+                    ],
+                  ),
                 ],
               ),
               body: !s.isReady
@@ -344,6 +357,7 @@ class _HeroState extends State<_Hero> {
           child: Stack(fit: StackFit.expand, children: [
             GenomeImage(renderer: s.renderer, genome: s.current.genome, base: s.work, fit: BoxFit.contain),
             if (_original) HeldImage(s.work, fit: BoxFit.contain),
+            GuideLines(guides: s.guides, aspect: s.aspect),
           ]),
         ),
         if (_original) const Align(alignment: Alignment.topCenter, child: Chip(label: Text('Original'))),
@@ -443,7 +457,7 @@ class _PanelSwitch extends StatelessWidget {
             ],
             selected: {session.browsing},
             showSelectedIcon: false,
-            onSelectionChanged: (v) => session.setBrowsing(v.first),
+            onSelectionChanged: (v) => session.change(() => session.browsing = v.first),
           ),
         ),
       );
@@ -531,7 +545,7 @@ class _MutateBar extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(8, 6, 12, 10),
         child: Row(children: [
-          IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined), tooltip: 'Mutation settings'),
+          IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined), tooltip: 'Settings'),
           const Text('Subtle', style: TextStyle(fontSize: 13, color: inkSoft)),
           Expanded(
             child: Slider(
@@ -545,6 +559,74 @@ class _MutateBar extends StatelessWidget {
           const SizedBox(width: 12),
           FilledButton(onPressed: session.mutate, child: const Text('Mutate')),
         ]),
+      );
+}
+
+/// How to save the picture. Pops with true to go ahead.
+class _SaveSheet extends StatelessWidget {
+  const _SaveSheet({required this.session});
+
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: session,
+        builder: (context, _) {
+          final s = session, size = s.exportCanvas;
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('PNG')),
+                      ButtonSegment(value: true, label: Text('JPEG')),
+                    ],
+                    selected: {s.saveAsJpeg},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) => s.change(() => s.saveAsJpeg = v.first),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Text(
+                      s.saveAsJpeg
+                          ? 'Smaller files. See-through parts turn white.'
+                          : 'Exact colors, and see-through parts stay that way.',
+                      style: const TextStyle(fontSize: 13, color: inkSoft)),
+                ),
+                if (s.saveAsJpeg)
+                  LabeledSlider(
+                    label: 'Quality',
+                    valueText: '${s.jpegQuality}%',
+                    value: (s.jpegQuality - 40) / 60,
+                    onStart: () {},
+                    onChanged: (t) => s.change(() => s.jpegQuality = (40 + t * 60).round()),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SegmentedButton<double>(
+                    segments: [
+                      for (final k in {0.25, 0.5, 1.0, 2.0, s.saveScale}.toList()..sort())
+                        ButtonSegment(value: k, label: Text('${(k * 100).round()}%')),
+                    ],
+                    selected: {s.saveScale},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) => s.change(() => s.saveScale = v.first),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text('Save ${size.width} × ${size.height}'),
+                  ),
+                ),
+              ]),
+            ),
+          );
+        },
       );
 }
 

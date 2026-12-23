@@ -12,14 +12,30 @@ const maxGenes = 10, maxGenesByHand = 24;
 
 /// Makes variations of a [Genome].
 class Mutator {
-  Mutator(this.rng, {Set<String>? categories})
-      : _pool = [
+  Mutator(
+    this.rng, {
+    Set<String>? categories,
+    Set<String>? blendGroups,
+    this.limit = maxGenes,
+    this.masks = true,
+  })  : _blends = [
+          for (final b in BlendKind.values)
+            if (blendGroups == null || blendGroups.contains(b.group)) b,
+        ],
+        _pool = [
           for (final f in allFilters)
             if (categories == null || categories.contains(f.category)) f,
         ];
 
   final math.Random rng;
   final List<FilterSpec> _pool;
+  final List<BlendKind> _blends;
+
+  /// The most filters to stack up.
+  final int limit;
+
+  /// Whether filters may be kept to part of the picture or of its color.
+  final bool masks;
 
   double _between(double a, double b) => a + (b - a) * rng.nextDouble();
   bool _chance(double p) => rng.nextDouble() < p;
@@ -52,13 +68,13 @@ class Mutator {
   Mutant? _step(Genome g, double w) {
     final free = [for (final (i, x) in g.genes.indexed) if (!x.locked) i];
     final n = g.genes.length;
-    final canAdd = _pool.isNotEmpty && n < maxGenes;
+    final canAdd = _pool.isNotEmpty && n < limit;
     final weights = <Mutant Function(), double>{
       if (canAdd) () => _add(g): n == 0 ? 10 : (n < 3 ? 3.2 : 1.6) * (0.5 + w),
       if (free.isNotEmpty) ...{
         () => _tweak(g, _pick(free), w): 3,
         () => _reblend(g, _pick(free)): 1.1 * (0.4 + w),
-        () => _remask(g, _pick(free)): 0.6 * (0.4 + w),
+        if (masks) () => _remask(g, _pick(free)): 0.6 * (0.4 + w),
         if (n > 1) () => _remove(g, _pick(free)): (n > 5 ? 2.0 : 0.6) * (0.3 + w),
         if (_pool.isNotEmpty) () => _swap(g, _pick(free)): 0.8 * w + 0.1,
       },
@@ -83,11 +99,11 @@ class Mutator {
       blend: blend,
       opacity: opacity,
     );
-    final special = _chance(0.12)
+    final special = masks && _chance(0.12)
         ? gene.copyWith(affects: _pick(AffectKind.values.sublist(1)))
         // Over the result so far, this only shows when something lets it through.
         : gene.copyWith(fromOriginal: blend != BlendKind.normal && _chance(0.08));
-    return _chance(0.18) ? _withMask(special) : special;
+    return masks && _chance(0.18) ? _withMask(special) : special;
   }
 
   /// The same filter, used the same way, with new settings.
@@ -124,11 +140,14 @@ class Mutator {
       BlendKind.lumaMultiply, BlendKind.lumaScreen, BlendKind.equivalence, BlendKind.lighterColor,
       BlendKind.darkerColor, BlendKind.overflow, BlendKind.interference, BlendKind.rings,
     ];
-    if (f.isGenerator) return (_pick(rich), _between(0.35, 0.95));
+    final some = [for (final b in rich) if (_blends.contains(b)) b];
+    // With only plain modes allowed, patterns show through by fading.
+    if (some.isEmpty) return (BlendKind.normal, f.isGenerator ? _between(0.2, 0.6) : 1);
+    if (f.isGenerator) return (_pick(some), _between(0.35, 0.95));
     final plain = switch (f.category) { 'Layer' => 0.3, 'Distort' => 0.75, _ => 0.65 };
     return _chance(plain)
         ? (BlendKind.normal, _chance(0.7) ? 1.0 : _between(0.5, 1))
-        : (_pick(rich), _between(0.4, 1));
+        : (_pick(some), _between(0.4, 1));
   }
 
   Gene _withMask(Gene g) => g.copyWith(
@@ -181,7 +200,7 @@ class Mutator {
   Mutant _reblend(Genome g, int i) {
     final gene = g.genes[i];
     final (b, o) = _blendFor(gene.spec);
-    final blend = b == gene.blend ? _pick(BlendKind.values) : b;
+    final blend = b == gene.blend && _blends.isNotEmpty ? _pick(_blends) : b;
     return (
       genome: g.replace(i, gene.copyWith(blend: blend, opacity: o)),
       label: '${gene.spec.name}: ${blend.label}',
@@ -234,7 +253,7 @@ class Mutator {
       if (gene.locked || _chance(0.6)) out.add(gene);
     }
     if (out.isEmpty) out.addAll([...a.genes.take(1), ...b.genes.take(1)]);
-    while (out.length > maxGenes) {
+    while (out.length > math.max(limit, 1)) {
       final k = out.indexWhere((g) => !g.locked);
       if (k < 0) break;
       out.removeAt(k);

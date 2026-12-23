@@ -24,7 +24,7 @@ void main() {
     }
 
     bool full() => s.variations.isNotEmpty && s.variations.every((v) => v.image != null);
-    await tester.runAsync(() async => s.openBlank(1).ignore());
+    await tester.runAsync(() async => s.openBlank(1500, 1000).ignore());
     await settle(full);
     final first = s.variations.first;
     s.choose(first).ignore();

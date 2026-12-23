@@ -11,6 +11,7 @@ import 'controls.dart';
 import 'filter_browser.dart';
 import 'images.dart';
 import 'previews.dart';
+import 'settings_page.dart';
 import 'theme.dart';
 
 /// One version of a gene to choose from.
@@ -195,6 +196,7 @@ class _TunePageState extends State<TunePage> {
                   base: widget.session.work,
                   fit: BoxFit.contain),
         ),
+        GuideLines(guides: widget.session.guides, aspect: widget.session.aspect),
         if (_comparing)
           const Align(alignment: Alignment.topCenter, child: Chip(label: Text('Original'))),
       ]),

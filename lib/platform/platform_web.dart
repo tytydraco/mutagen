@@ -12,17 +12,18 @@ Future<Uint8List?> pickImage() async {
 
 /// index.html may define `mutagenSave(name, blob)` for hosts that block
 /// ordinary downloads. It resolves to false when the person declines.
-Future<String?> savePng(Uint8List bytes, String name) async {
-  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: 'image/png'));
+Future<String?> savePicture(Uint8List bytes, String name, {required bool jpeg}) async {
+  final file = jpeg ? '$name.jpg' : '$name.png';
+  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: jpeg ? 'image/jpeg' : 'image/png'));
   final custom = globalContext['mutagenSave'];
   if (custom.isA<JSFunction>()) {
-    final done = (custom as JSFunction).callAsFunction(null, '$name.png'.toJS, blob) as JSPromise<JSBoolean>;
+    final done = (custom as JSFunction).callAsFunction(null, file.toJS, blob) as JSPromise<JSBoolean>;
     return (await done.toDart).toDart ? 'your downloads' : null;
   }
   final url = web.URL.createObjectURL(blob);
   web.HTMLAnchorElement()
     ..href = url
-    ..download = '$name.png'
+    ..download = file
     ..click();
   // Some browsers read the file a moment after the click.
   Future.delayed(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));

@@ -4,8 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'engine/blend.dart';
+import 'engine/canvas.dart';
 import 'engine/filters.g.dart';
 import 'engine/genome.dart';
 import 'engine/mutate.dart';
@@ -38,18 +41,44 @@ class Recipe {
   final Genome genome;
 }
 
+/// How big to draw the picture while working. Saving is always full size.
+enum PreviewQuality {
+  fast('Fast', 800),
+  normal('Normal', 1200),
+  sharp('Sharp', 2000);
+
+  const PreviewQuality(this.label, this.size);
+  final String label;
+  final int size;
+}
+
+/// Lines over the picture to compose by. Never saved into it.
+enum Guides {
+  none('None'),
+  thirds('Thirds'),
+  center('Center'),
+  golden('Golden'),
+  grid('Grid');
+
+  const Guides(this.label);
+  final String label;
+}
+
 /// Everything the app remembers: the picture, its family tree, the current
 /// batch of variations, and saved recipes.
 class Session extends ChangeNotifier {
   Session({math.Random? rng}) : _rng = rng ?? math.Random();
 
   static const maxLongSide = 4096;
-  static const _workSize = 1200, _thumbSize = 420, _miniSize = 170, _maxNodes = 300;
+  static const _thumbSize = 420, _miniSize = 170, _maxNodes = 300;
 
   final math.Random _rng;
   final Renderer renderer = Renderer();
 
-  ui.Image? _source, _work, _thumb, _mini;
+  /// The picture as it was opened, and that picture laid on the canvas.
+  ui.Image? _photo, _source;
+  ui.Image? _work, _thumb, _mini;
+  CanvasSpec? _canvas;
   bool blankCanvas = false;
   String? error;
 
@@ -66,6 +95,15 @@ class Session extends ChangeNotifier {
   bool browsing = false;
   Set<String> categories = {...filterCategories};
 
+  Set<String> blendGroups = {...BlendKind.groups};
+  int filterLimit = maxGenes;
+  bool useMasks = true;
+  PreviewQuality quality = PreviewQuality.normal;
+  Guides guides = Guides.none;
+  bool saveAsJpeg = false;
+  int jpegQuality = 92;
+  double saveScale = 1;
+
   SharedPreferences? _prefs;
   int _batch = 0;
 
@@ -76,7 +114,11 @@ class Session extends ChangeNotifier {
   ui.Image get thumb => _thumb!;
   ui.Image get mini => _mini!;
   double get aspect => work.width / work.height;
-  (int, int) get exportSize => (_source!.width, _source!.height);
+  ui.Image get photo => _photo!;
+  CanvasSpec get canvas => _canvas!;
+
+  /// The size the picture is saved at.
+  CanvasSpec get exportCanvas => canvas.scaled(saveScale);
   Node get current => nodes[currentId]!;
 
   /// From the original to the current picture.
@@ -96,6 +138,8 @@ class Session extends ChangeNotifier {
           for (final r in j as List)
             Recipe(r['name'] as String, Genome.fromJson(r['genome'] as List)),
         ]) ?? [];
+    // Settings lived with the picture before version 1.2.
+    if (_read('settings', (j) => _restoreSettings(j)) == null) _read('session', _restoreSettings);
     final bytes = await platform.loadSource();
     ui.Image? image;
     if (bytes != null) {
@@ -106,11 +150,14 @@ class Session extends ChangeNotifier {
       }
     }
     if (image != null) {
-      _setImages(image);
+      final photo = image;
+      CanvasSpec? canvas;
+      _read('session', (j) => canvas = CanvasSpec.fromJson(j['canvas']));
+      _setPhoto(photo, canvas);
       _read('session', _restoreTree);
     } else {
       final sample = await paintSample(1536, 2048);
-      _setImages(sample);
+      _setPhoto(sample);
       final png = await sample.toByteData(format: ui.ImageByteFormat.png);
       await platform.saveSource(Uint8List.sublistView(png!));
     }
@@ -141,10 +188,26 @@ class Session extends ChangeNotifier {
     currentId = id;
     _nextId = restored.keys.reduce(math.max) + 1;
     blankCanvas = j['blank'] == true;
-    wildness = (j['wildness'] as num).toDouble().clamp(0, 1);
-    batchSize = j['batch'] as int;
+  }
+
+  bool _restoreSettings(dynamic j) {
+    wildness = (j['wildness'] as num? ?? wildness).toDouble().clamp(0, 1);
+    batchSize = (j['batch'] as int? ?? batchSize).clamp(1, 40);
     browsing = j['browsing'] == true;
-    categories = (j['categories'] as List).cast<String>().toSet().intersection({...filterCategories});
+    if (j['categories'] case final List c) {
+      categories = c.cast<String>().toSet().intersection({...filterCategories});
+    }
+    if (j['blends'] case final List b) {
+      blendGroups = b.cast<String>().toSet().intersection({...BlendKind.groups});
+    }
+    filterLimit = (j['limit'] as int? ?? filterLimit).clamp(1, maxGenesByHand);
+    useMasks = j['masks'] != false;
+    quality = PreviewQuality.values.asNameMap()[j['quality']] ?? quality;
+    guides = Guides.values.asNameMap()[j['guides']] ?? guides;
+    saveAsJpeg = j['jpeg'] == true;
+    jpegQuality = (j['jpegQuality'] as int? ?? jpegQuality).clamp(1, 100);
+    saveScale = (j['saveScale'] as num? ?? saveScale).toDouble().clamp(0.25, 2);
+    return true;
   }
 
   Future<void> _save() async {
@@ -155,19 +218,30 @@ class Session extends ChangeNotifier {
       ],
       'current': currentId,
       'blank': blankCanvas,
+      'canvas': _canvas?.toJson(),
+    }));
+    await _prefs?.setString('settings', jsonEncode({
       'wildness': wildness,
       'batch': batchSize,
       'browsing': browsing,
       'categories': categories.toList(),
+      'blends': blendGroups.toList(),
+      'limit': filterLimit,
+      'masks': useMasks,
+      'quality': quality.name,
+      'guides': guides.name,
+      'jpeg': saveAsJpeg,
+      'jpegQuality': jpegQuality,
+      'saveScale': saveScale,
     }));
   }
 
   // Pictures.
 
-  Future<ui.Image> _decode(Uint8List bytes) async {
+  Future<ui.Image> _decode(Uint8List bytes, [int longSide = maxLongSide]) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
-      final k = math.min(1.0, maxLongSide / math.max(w, h));
+      final k = math.min(1.0, longSide / math.max(w, h));
       return ui.TargetImageSize(width: (w * k).round(), height: (h * k).round());
     });
     final frame = await codec.getNextFrame();
@@ -175,12 +249,19 @@ class Session extends ChangeNotifier {
     return frame.image;
   }
 
-  void _setImages(ui.Image image) {
+  void _setPhoto(ui.Image photo, [CanvasSpec? canvas]) {
+    _photo?.dispose();
+    _photo = photo;
+    _canvas = canvas ?? CanvasSpec.of(photo);
+    _drawCanvas();
+  }
+
+  void _drawCanvas() {
     for (final old in [_source, _work, _thumb, _mini]) {
       old?.dispose();
     }
-    _source = image;
-    _work = Renderer.fit(image, _workSize);
+    final image = _source = canvas.draw(photo);
+    _work = Renderer.fit(image, quality.size);
     _thumb = Renderer.fit(image, _thumbSize);
     _mini = Renderer.fit(image, _miniSize);
   }
@@ -194,46 +275,99 @@ class Session extends ChangeNotifier {
   }
 
   /// Returns false when [bytes] isn't a picture this device can read.
-  Future<bool> openImage(Uint8List bytes) async {
+  Future<bool> openImage(Uint8List bytes, {int longSide = maxLongSide}) async {
     final ui.Image image;
     try {
-      image = await _decode(bytes);
+      image = await _decode(bytes, longSide);
     } catch (_) {
       return false;
     }
     blankCanvas = false;
-    _setImages(image);
+    _setPhoto(image);
     _resetTree();
     notifyListeners();
+    _save();
     await platform.saveSource(bytes);
     await mutate();
     return true;
   }
 
   /// Starts from an empty canvas, which the first batch fills with patterns.
-  Future<void> openBlank(double aspect) async {
-    const long = 2048;
-    final w = aspect >= 1 ? long : (long * aspect).round();
-    final h = aspect >= 1 ? (long / aspect).round() : long;
+  Future<void> openBlank(int width, int height, [int color = 0xFF808080]) async {
+    // One flat color needs no detail: the canvas stretches it to size.
+    final k = 64 / math.max(width, height);
     final rec = ui.PictureRecorder();
-    ui.Canvas(rec).drawColor(const ui.Color(0xFF808080), ui.BlendMode.src);
+    ui.Canvas(rec).drawColor(ui.Color(color), ui.BlendMode.src);
     final pic = rec.endRecording();
-    final image = await pic.toImage(w, h);
+    final image = await pic.toImage(math.max(1, (width * k).round()), math.max(1, (height * k).round()));
     pic.dispose();
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     blankCanvas = true;
-    _setImages(image);
+    _setPhoto(image,
+        CanvasSpec(width: width, height: height, fit: CanvasFit.stretch, background: color));
     _resetTree();
     notifyListeners();
+    _save();
     await platform.saveSource(Uint8List.sublistView(png!));
     await mutate();
   }
 
-  Future<Uint8List> exportPng(void Function(double) onProgress) async {
-    final img = await renderer.renderForExport(current.genome, _source!, onProgress);
-    final data = await img.toByteData(format: ui.ImageByteFormat.png);
-    img.dispose();
-    return Uint8List.sublistView(data!);
+  /// Lays the same photo out differently. Every filter stays.
+  Future<void> setCanvas(CanvasSpec spec) async {
+    _canvas = spec;
+    _drawCanvas();
+    notifyListeners();
+    _save();
+    await mutate();
+  }
+
+  /// Makes the current result, filters and all, the new starting picture.
+  Future<void> startFromResult(void Function(double) onProgress) async {
+    final result = await renderer.renderForExport(current.genome, _source!, onProgress);
+    final ByteData? png;
+    try {
+      png = await result.toByteData(format: ui.ImageByteFormat.png);
+    } finally {
+      result.dispose();
+    }
+    await openImage(Uint8List.sublistView(png!), longSide: maxCanvasSide);
+  }
+
+  /// The finished picture as a PNG or JPEG file.
+  Future<Uint8List> export(void Function(double) onProgress) async {
+    final spec = exportCanvas;
+    final base = spec.width == canvas.width ? _source!.clone() : spec.draw(photo);
+    final ui.Image result;
+    try {
+      result = await renderer.renderForExport(current.genome, base, onProgress);
+    } finally {
+      base.dispose();
+    }
+    if (!saveAsJpeg) {
+      final data = await result.toByteData(format: ui.ImageByteFormat.png);
+      result.dispose();
+      return Uint8List.sublistView(data!);
+    }
+    // JPEG has no transparency.
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec)
+      ..drawColor(const ui.Color(0xFFFFFFFF), ui.BlendMode.src)
+      ..drawImage(result, ui.Offset.zero, ui.Paint());
+    final pic = rec.endRecording();
+    final flat = await pic.toImage(result.width, result.height);
+    pic.dispose();
+    result.dispose();
+    final raw = await flat.toByteData();
+    final (w, h) = (flat.width, flat.height);
+    flat.dispose();
+    return compute(_encodeJpeg, (Uint8List.sublistView(raw!), w, h, jpegQuality));
+  }
+
+  static Uint8List _encodeJpeg((Uint8List, int, int, int) job) {
+    final (pixels, w, h, quality) = job;
+    return img.encodeJpg(
+        img.Image.fromBytes(width: w, height: h, bytes: pixels.buffer, bytesOffset: pixels.offsetInBytes, numChannels: 4),
+        quality: quality);
   }
 
   // Evolution.
@@ -263,7 +397,8 @@ class Session extends ChangeNotifier {
     _clearVariations();
     final batch = _batch;
     error = null;
-    final mutator = Mutator(_rng, categories: categories);
+    final mutator = Mutator(_rng,
+        categories: categories, blendGroups: blendGroups, limit: filterLimit, masks: useMasks);
     final count = batchSize;
     variations = [for (var i = 0; i < count; i++) Variation(current.genome, '')];
     notifyListeners();
@@ -343,23 +478,18 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setBrowsing(bool v) {
-    browsing = v;
+  /// Applies a change to the settings above and remembers it.
+  void change(VoidCallback set) {
+    final before = quality;
+    set();
+    if (quality != before) _drawCanvas();
     notifyListeners();
     _save();
   }
 
   void setBatchSize(int n) {
-    batchSize = n;
-    notifyListeners();
-    _save();
+    change(() => batchSize = n);
     mutate();
-  }
-
-  void toggleCategory(String c) {
-    categories = categories.contains(c) ? ({...categories}..remove(c)) : {...categories, c};
-    notifyListeners();
-    _save();
   }
 
   // Recipes.
@@ -388,7 +518,7 @@ class Session extends ChangeNotifier {
   @override
   void dispose() {
     _clearVariations();
-    for (final i in [_source, _work, _thumb, _mini]) {
+    for (final i in [_photo, _source, _work, _thumb, _mini]) {
       i?.dispose();
     }
     super.dispose();

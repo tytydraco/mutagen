@@ -22,7 +22,7 @@ One Flutter codebase for Android, iOS, macOS, Windows, Linux and the web.
 To add a filter, see [ADDING_FILTERS.md](ADDING_FILTERS.md).
 
 On a computer: Space mutates, 1-9 pick a variation, Backspace goes back, E
-tunes, T shows the family tree, O opens a picture, S saves.
+tunes, C opens the canvas, T shows the family tree, O opens a picture, S saves.
 
 ## The web version
 
