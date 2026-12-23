@@ -9,6 +9,7 @@ import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/canvas.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/engine/mutate.dart';
+import 'package:mutagen/engine/renderer.dart';
 import 'package:mutagen/session.dart';
 import 'package:mutagen/ui/canvas_page.dart';
 import 'package:mutagen/ui/crop_box.dart';
@@ -96,6 +97,33 @@ void main() {
         expect((x.mask, x.affects), (MaskKind.none, AffectKind.all));
       }
     }
+  });
+
+  testWidgets('flattening keeps the look and can be undone', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final s = Session(rng: Random(5));
+    await tester.runAsync(() async {
+      final png = await corners().toByteData(format: ui.ImageByteFormat.png);
+      s.openImage(png!.buffer.asUint8List()).ignore();
+      while (!s.isReady) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final invert = Genome([Gene(filterId: 'invert')]);
+      s.adopt(invert, 'Invert').ignore();
+      s.setCanvas(s.canvas.turned()).ignore();
+      Future<Fingerprint> now() async => Fingerprint.of(await s.renderer.render(s.current.genome, s.work));
+      final look = await now();
+      await s.flatten((_) {});
+      expect(s.current.genome.genes, isEmpty);
+      expect((s.nodes.length, s.canvas.width), (1, 40));
+      expect((await now()).distance(look), lessThan(0.01));
+      expect(s.canFlatten, isFalse);
+      await s.unflatten();
+      expect(s.current.genome, same(invert));
+      expect((s.nodes.length, s.canvas.turns, s.canUnflatten), (2, 1, false));
+      expect((await now()).distance(look), lessThan(0.01));
+    });
+    s.dispose();
   });
 
   testWidgets('the canvas page sets an exact size, and saving uses it', (tester) async {

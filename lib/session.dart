@@ -64,6 +64,9 @@ enum Guides {
   final String label;
 }
 
+/// What a flatten replaced, so that it can be undone.
+typedef _Before = ({Uint8List file, bool blank, CanvasSpec canvas, Map<int, Node> nodes, int currentId, int nextId});
+
 /// Everything the app remembers: the picture, its family tree, the current
 /// batch of variations, and saved recipes.
 class Session extends ChangeNotifier {
@@ -79,6 +82,12 @@ class Session extends ChangeNotifier {
   ui.Image? _photo, _source;
   ui.Image? _work, _thumb, _mini;
   CanvasSpec? _canvas;
+
+  /// The opened picture as a file, much smaller than the decoded [_photo].
+  Uint8List? _file;
+
+  /// Flattens to undo, newest last. Forgotten when the app closes.
+  final List<_Before> _flattened = [];
   bool blankCanvas = false;
   String? error;
 
@@ -150,6 +159,7 @@ class Session extends ChangeNotifier {
       }
     }
     if (image != null) {
+      _file = bytes;
       final photo = image;
       CanvasSpec? canvas;
       _read('session', (j) => canvas = CanvasSpec.fromJson(j['canvas']));
@@ -159,7 +169,7 @@ class Session extends ChangeNotifier {
       final sample = await paintSample(1536, 2048);
       _setPhoto(sample);
       final png = await sample.toByteData(format: ui.ImageByteFormat.png);
-      await platform.saveSource(Uint8List.sublistView(png!));
+      await _keepFile(Uint8List.sublistView(png!));
     }
     if (nodes.isEmpty) _resetTree();
     notifyListeners();
@@ -266,6 +276,11 @@ class Session extends ChangeNotifier {
     _mini = Renderer.fit(image, _miniSize);
   }
 
+  Future<void> _keepFile(Uint8List file) {
+    _file = file;
+    return platform.saveSource(file);
+  }
+
   void _resetTree() {
     _clearVariations();
     nodes.clear();
@@ -275,19 +290,20 @@ class Session extends ChangeNotifier {
   }
 
   /// Returns false when [bytes] isn't a picture this device can read.
-  Future<bool> openImage(Uint8List bytes, {int longSide = maxLongSide}) async {
+  Future<bool> openImage(Uint8List bytes) async {
     final ui.Image image;
     try {
-      image = await _decode(bytes, longSide);
+      image = await _decode(bytes);
     } catch (_) {
       return false;
     }
     blankCanvas = false;
+    _flattened.clear();
     _setPhoto(image);
     _resetTree();
     notifyListeners();
     _save();
-    await platform.saveSource(bytes);
+    await _keepFile(bytes);
     await mutate();
     return true;
   }
@@ -303,12 +319,13 @@ class Session extends ChangeNotifier {
     pic.dispose();
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     blankCanvas = true;
+    _flattened.clear();
     _setPhoto(image,
         CanvasSpec(width: width, height: height, fit: CanvasFit.stretch, background: color));
     _resetTree();
     notifyListeners();
     _save();
-    await platform.saveSource(Uint8List.sublistView(png!));
+    await _keepFile(Uint8List.sublistView(png!));
     await mutate();
   }
 
@@ -321,16 +338,56 @@ class Session extends ChangeNotifier {
     await mutate();
   }
 
-  /// Makes the current result, filters and all, the new starting picture.
-  Future<void> startFromResult(void Function(double) onProgress) async {
+  bool get canFlatten => current.genome.active.isNotEmpty;
+  bool get canUnflatten => _flattened.isNotEmpty;
+
+  /// Draws every filter into the picture, which then starts a new family tree.
+  Future<void> flatten(void Function(double) onProgress) async {
     final result = await renderer.renderForExport(current.genome, _source!, onProgress);
     final ByteData? png;
     try {
       png = await result.toByteData(format: ui.ImageByteFormat.png);
-    } finally {
+    } catch (_) {
       result.dispose();
+      rethrow;
     }
-    await openImage(Uint8List.sublistView(png!), longSide: maxCanvasSide);
+    if (_file case final file?) {
+      _flattened.add((
+        file: file,
+        blank: blankCanvas,
+        canvas: canvas,
+        nodes: {...nodes},
+        currentId: currentId,
+        nextId: _nextId,
+      ));
+      if (_flattened.length > 5) _flattened.removeAt(0);
+    }
+    blankCanvas = false;
+    _setPhoto(result);
+    _resetTree();
+    notifyListeners();
+    _save();
+    mutate();
+    await _keepFile(Uint8List.sublistView(png!));
+  }
+
+  /// Takes back the last [flatten], with its filters and family tree.
+  Future<void> unflatten() async {
+    if (_flattened.isEmpty) return;
+    final before = _flattened.removeLast();
+    final photo = await _decode(before.file, maxCanvasSide);
+    blankCanvas = before.blank;
+    _setPhoto(photo, before.canvas);
+    _clearVariations();
+    nodes
+      ..clear()
+      ..addAll(before.nodes);
+    currentId = before.currentId;
+    _nextId = before.nextId;
+    notifyListeners();
+    _save();
+    mutate();
+    await _keepFile(before.file);
   }
 
   /// The finished picture as a PNG or JPEG file.

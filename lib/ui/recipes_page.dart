@@ -17,6 +17,7 @@ class RecipesPage extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+        persist: false,
         content: Text('Deleted "${r.name}".'),
         action: SnackBarAction(label: 'Undo', onPressed: () => session.restoreRecipe(at, r)),
       ));

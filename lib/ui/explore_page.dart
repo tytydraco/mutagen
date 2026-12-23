@@ -37,7 +37,7 @@ class _ExplorePageState extends State<ExplorePage> {
   void _say(String text, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
+      ..showSnackBar(SnackBar(content: Text(text), action: action, persist: false));
   }
 
   Future<T?> _push<T>(Widget page) =>
@@ -50,7 +50,8 @@ class _ExplorePageState extends State<ExplorePage> {
 
   void _addFilter(FilterSpec f) {
     if (s.current.genome.genes.length >= maxGenesByHand) {
-      return _say('This picture has $maxGenesByHand filters, which is the limit. Remove one in Tune first.');
+      return _say('This picture has $maxGenesByHand filters, which is the limit.',
+          action: SnackBarAction(label: 'Flatten', onPressed: _flatten));
     }
     _tune(null, f);
   }
@@ -77,8 +78,6 @@ class _ExplorePageState extends State<ExplorePage> {
           for (final (icon, title, act) in [
             (Icons.photo_library_outlined, 'Open a picture', _openPhoto),
             (Icons.crop_square, 'Start from an empty canvas', _newCanvas),
-            if (s.current.genome.genes.isNotEmpty)
-              (Icons.layers_outlined, 'Start from the current result', _startFromResult),
           ])
             ListTile(
               leading: Icon(icon),
@@ -110,25 +109,15 @@ class _ExplorePageState extends State<ExplorePage> {
     if (spec != null) await s.setCanvas(spec);
   }
 
-  Future<void> _startFromResult() async {
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Start from this result?'),
-        content: const Text('Its filters become part of the picture, so you can no longer tune or undo them. '
-            'Save the recipe first if you may want it again.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Start')),
-        ],
-      ),
-    );
-    if (go != true || !mounted) return;
-    final done = await _withProgress('Drawing the picture', (p) async {
-      await s.startFromResult(p);
+  Future<void> _flatten() async {
+    if (!s.canFlatten) return;
+    final done = await _withProgress('Flattening', (p) async {
+      await s.flatten(p);
       return true;
     });
-    if (done == null && mounted) _say("This device couldn't draw the picture at full size.");
+    if (!mounted) return;
+    if (done == null) return _say("This device couldn't draw the picture at full size.");
+    _say('Filters are now part of the picture.', action: SnackBarAction(label: 'Undo', onPressed: s.unflatten));
   }
 
   /// Shows a progress bar during [work]. Returns null if it fails.
@@ -228,7 +217,11 @@ class _ExplorePageState extends State<ExplorePage> {
   }
 
   void _back() {
-    if (s.current.parent case final p?) s.goTo(p);
+    if (s.current.parent case final p?) {
+      s.goTo(p);
+    } else {
+      s.unflatten();
+    }
   }
 
   @override
@@ -243,6 +236,7 @@ class _ExplorePageState extends State<ExplorePage> {
             const SingleActivator(LogicalKeyboardKey.keyO): _openPhoto,
             const SingleActivator(LogicalKeyboardKey.keyS): _export,
             const SingleActivator(LogicalKeyboardKey.keyC): _editCanvas,
+            const SingleActivator(LogicalKeyboardKey.keyF): _flatten,
             const SingleActivator(LogicalKeyboardKey.backspace): _back,
             for (final (i, k) in [
               LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, //
@@ -291,7 +285,8 @@ class _ExplorePageState extends State<ExplorePage> {
                             session: s,
                             onTune: _tune,
                             onSaveRecipe: () => _saveRecipe(s.current.genome),
-                            onBack: s.current.parent == null ? null : _back,
+                            onBack: s.current.parent == null && !s.canUnflatten ? null : _back,
+                            onFlatten: s.canFlatten ? _flatten : null,
                           );
                           final strip = _LineageStrip(session: s, onTree: () => _push<void>(TreePage(session: s)));
                           final explore = ColoredBox(
@@ -331,11 +326,11 @@ class _ExplorePageState extends State<ExplorePage> {
 
 /// The current picture. Hold it to see the original.
 class _Hero extends StatefulWidget {
-  const _Hero({required this.session, required this.onTune, required this.onSaveRecipe, this.onBack});
+  const _Hero({required this.session, required this.onTune, required this.onSaveRecipe, this.onBack, this.onFlatten});
 
   final Session session;
   final VoidCallback onTune, onSaveRecipe;
-  final VoidCallback? onBack;
+  final VoidCallback? onBack, onFlatten;
 
   @override
   State<_Hero> createState() => _HeroState();
@@ -365,12 +360,18 @@ class _HeroState extends State<_Hero> {
           left: 12,
           bottom: 8,
           child: IconButton(
-              onPressed: widget.onBack, style: soft, icon: const Icon(Icons.undo), tooltip: 'Back a generation'),
+              onPressed: widget.onBack, style: soft, icon: const Icon(Icons.undo), tooltip: s.current.parent == null ? 'Undo flatten' : 'Back a generation'),
         ),
         Positioned(
           right: 12,
           bottom: 8,
           child: Row(children: [
+            IconButton(
+                onPressed: widget.onFlatten,
+                style: soft,
+                icon: const Icon(Icons.layers_outlined),
+                tooltip: 'Flatten filters into the picture'),
+            const SizedBox(width: 8),
             IconButton(
                 onPressed: widget.onSaveRecipe,
                 style: soft,
