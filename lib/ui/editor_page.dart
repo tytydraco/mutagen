@@ -8,22 +8,28 @@ import '../engine/canvas.dart';
 import '../engine/filter.dart';
 import '../engine/genome.dart';
 import '../platform/platform.dart' as platform;
+import '../scope.dart';
 import '../session.dart';
 import 'canvas_page.dart';
 import 'controls.dart';
 import 'filter_browser.dart';
 import 'filter_page.dart';
 import 'layers_page.dart';
+import 'scope_view.dart';
 import 'settings_page.dart';
 import 'size_fields.dart';
 import 'theme.dart';
 import 'zoom_view.dart';
 
-/// Home: the picture, the filters on it, and every filter there is.
+/// The picture, the filters on it, and every filter there is. The same screen
+/// opens again for each group, to work on what is in it.
 class EditorPage extends StatefulWidget {
-  const EditorPage({super.key, required this.session});
+  const EditorPage({super.key, required this.session, this.groupId});
 
   final Session session;
+
+  /// The group to work on, or null for the whole picture.
+  final int? groupId;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -31,6 +37,7 @@ class EditorPage extends StatefulWidget {
 
 class _EditorPageState extends State<EditorPage> {
   Session get s => widget.session;
+  late final LayerScope _here = LayerScope(s, widget.groupId);
 
   // Scrolls the picture out of the way of the list on a phone.
   final _scroll = ScrollController();
@@ -106,46 +113,62 @@ class _EditorPageState extends State<EditorPage> {
   /// A new filter goes in front, and changes all that is seen, as its preview
   /// showed.
   Genome _with(FilterSpec f) =>
-      s.genome.add(Gene(filterId: f.id, seed: previewSeed, includesBehind: s.genome.behind > 0));
+      _here.genome.add(Gene(filterId: f.id, seed: previewSeed, includesBehind: _here.genome.behind > 0));
 
   bool _hasRoom() {
-    if (s.genome.genes.length < maxFilters) return true;
-    _say('This picture has $maxFilters filters, which is the limit.',
-        action: SnackBarAction(label: 'Flatten', onPressed: _flatten));
+    if (_here.genome.genes.length < maxFilters) return true;
+    _say('This ${_here.isGroup ? 'group' : 'picture'} has $maxFilters filters, which is the limit.',
+        action: SnackBarAction(label: 'Flatten', onPressed: () => _flatten(widget.groupId)));
     return false;
   }
 
   void _add(FilterSpec f) {
-    if (_hasRoom()) s.apply(_with(f), f.name);
+    if (_hasRoom()) _here.apply(_with(f), f.name);
   }
 
   Future<void> _tryOut(FilterSpec f) async {
     if (!_hasRoom()) return;
     final g = _with(f);
     final result = await _push<Genome>(
-        FilterPage(session: s, genome: g, index: g.genes.length - 1, isNew: true));
-    if (result != null) s.apply(result, f.name);
+        FilterPage(scope: _here, genome: g, index: g.genes.length - 1, isNew: true));
+    if (result != null) _here.apply(result, f.name);
   }
 
   Future<void> _edit(int i) async {
-    final before = s.genome, name = before.genes[i].spec.name;
-    final result = await _push<Genome>(FilterPage(session: s, genome: before, index: i));
-    if (result == null) return;
-    s.apply(result, result.genes.length < before.genes.length ? 'Remove $name' : 'Change $name');
+    final gene = _here.genome.genes[i];
+    if (gene.group == null) return _adjust(_here, i);
+    await _push<void>(EditorPage(session: s, groupId: gene.id));
   }
 
-  void _layers() => _push<void>(LayersPage(session: s, onEdit: _edit, onFlatten: _flatten));
+  /// Sets up a filter, or how a group is laid over the rest.
+  Future<void> _adjust(LayerScope where, int i) async {
+    final before = where.genome, name = before.genes[i].title;
+    final result = await _push<Genome>(FilterPage(scope: where, genome: before, index: i));
+    if (result == null) return;
+    where.apply(result, result.genes.length < before.genes.length ? 'Remove $name' : 'Change $name');
+  }
 
-  Future<void> _flatten() async {
-    if (!s.canFlatten) return;
+  void _adjustGroup() {
+    if (_here.parent case (final up, final i)?) _adjust(up, i);
+  }
+
+  void _layers() => _push<void>(LayersPage(
+      scope: _here, onEdit: _edit, onAdjust: (i) => _adjust(_here, i), onFlatten: _flatten));
+
+  /// Flattens the group with this id, or the whole picture.
+  Future<void> _flatten(int? id) async {
+    final what = LayerScope(s, id);
+    if (!what.canFlatten) return;
     final done = await _withProgress('Flattening', (p) async {
-      await s.flatten(p);
+      await (id == null ? s.flatten(p) : s.flattenGroup(id, what.alone(what.genome), p));
       return true;
     });
     if (!mounted) return;
     _say(done == null
         ? "This device couldn't draw the picture at full size."
-        : 'Filters are now part of the picture. Undo brings them back.');
+        : id == null
+            ? 'Filters are now part of the picture. Undo brings them back.'
+            : 'The group is now one layer. Undo brings its filters back.');
   }
 
   /// Shows a progress bar during [work]. Returns null if it fails.
@@ -206,16 +229,18 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: s,
-        builder: (context, _) => CallbackShortcuts(
+  Widget build(BuildContext context) => ScopeBuilder(
+        scope: _here,
+        builder: (context) => CallbackShortcuts(
           bindings: {
             for (final (control, meta) in const [(true, false), (false, true)]) ...{
               SingleActivator(LogicalKeyboardKey.keyZ, control: control, meta: meta): s.undo,
               SingleActivator(LogicalKeyboardKey.keyZ, control: control, meta: meta, shift: true): s.redo,
               SingleActivator(LogicalKeyboardKey.keyY, control: control, meta: meta): s.redo,
-              SingleActivator(LogicalKeyboardKey.keyO, control: control, meta: meta): _openPhoto,
-              SingleActivator(LogicalKeyboardKey.keyS, control: control, meta: meta): _export,
+              if (!_here.isGroup) ...{
+                SingleActivator(LogicalKeyboardKey.keyO, control: control, meta: meta): _openPhoto,
+                SingleActivator(LogicalKeyboardKey.keyS, control: control, meta: meta): _export,
+              },
             },
           },
           child: Focus(
@@ -230,22 +255,23 @@ class _EditorPageState extends State<EditorPage> {
       );
 
   Widget _body(BuildContext context) {
-    final bar = _TopBar(
+    final bar = _here.isGroup ? _GroupBar(scope: _here, onAdjust: _adjustGroup) : _TopBar(
       session: s,
       onNew: _newPicture,
       onCanvas: _editCanvas,
       onSettings: () => _push<void>(SettingsPage(session: s)),
       onSave: _export,
     );
-    final filters = _FilterStrip(session: s, onEdit: _edit, onLayers: _layers, onFlatten: _flatten);
+    final filters = _FilterStrip(
+        scope: _here, onEdit: _edit, onLayers: _layers, onFlatten: () => _flatten(widget.groupId));
     final isPhone = MediaQuery.sizeOf(context).width < 800;
     final scrolls = isPhone && s.view == GalleryView.grid;
     final browser = FilterBrowser(
       key: _browser,
-      session: s,
+      scope: _here,
       onPick: _tryOut,
       onAdd: _add,
-      onFullScreen: (f) => showFullScreen(context, s, _with(f)),
+      onFullScreen: (f) => showFullScreen(context, s, _here.shown(_with(f))),
       primary: scrolls ? true : null,
       onSearch: () => _scrollTo((p) => p.maxScrollExtent),
     );
@@ -253,7 +279,7 @@ class _EditorPageState extends State<EditorPage> {
     // The carousel's middle picture takes the place of the one on top.
     if (s.view == GalleryView.carousel) return Column(children: [bar, Expanded(child: browser), filters]);
 
-    final picture = PictureView(session: s, genome: s.genome, wheel: !isPhone);
+    final picture = ScopePicture(scope: _here, genome: _here.genome, wheel: !isPhone);
     if (!isPhone) {
       return Column(children: [
         bar,
@@ -347,56 +373,112 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// Which group this is, the way back out of it, and history.
+class _GroupBar extends StatelessWidget {
+  const _GroupBar({required this.scope, required this.onAdjust});
+
+  final LayerScope scope;
+  final VoidCallback onAdjust;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scope.session, undo = s.undoLabel, redo = s.redoLabel;
+    return SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
+        child: Row(children: [
+          BackButton(onPressed: () => Navigator.pop(context)),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(scope.group?.title ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(['Group in picture', ...scope.outside].join(' › '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: inkSoft)),
+            ]),
+          ),
+          IconButton(onPressed: onAdjust, icon: const Icon(Icons.tune), tooltip: 'Name, blend and area'),
+          IconButton(
+              onPressed: undo == null ? null : s.undo,
+              icon: const Icon(Icons.undo),
+              tooltip: undo == null ? 'Undo' : 'Undo: $undo'),
+          IconButton(
+              onPressed: redo == null ? null : s.redo,
+              icon: const Icon(Icons.redo),
+              tooltip: redo == null ? 'Redo' : 'Redo: $redo'),
+        ]),
+      ),
+    );
+  }
+}
+
 /// The filters around the picture, from back to front. Tap one to change it, and
 /// hold and drag to move it.
 class _FilterStrip extends StatelessWidget {
   const _FilterStrip(
-      {required this.session, required this.onEdit, required this.onLayers, required this.onFlatten});
+      {required this.scope, required this.onEdit, required this.onLayers, required this.onFlatten});
 
-  final Session session;
+  final LayerScope scope;
   final ValueChanged<int> onEdit;
   final VoidCallback onLayers, onFlatten;
 
   @override
   Widget build(BuildContext context) {
-    final g = session.genome, layers = g.layers;
-    if (g.genes.isEmpty) {
-      return const SizedBox(
-        height: 60,
-        child: Center(child: Text('No filters yet. Pick one to begin.', style: TextStyle(color: inkSoft))),
-      );
-    }
+    final g = scope.genome, layers = g.layers;
     return SizedBox(
       height: 60,
       child: Row(children: [
         Expanded(
-          child: ReorderableListView.builder(
+          child: g.genes.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 16),
+                  child: Text(
+                      g.start == Start.empty
+                          ? 'Empty. Pick something from Generate to fill it.'
+                          : 'No filters yet. Pick one to begin.',
+                      style: const TextStyle(color: inkSoft)),
+                )
+              : ReorderableListView.builder(
             scrollDirection: Axis.horizontal,
             buildDefaultDragHandles: false,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             itemCount: layers.length,
             onReorderItem: (from, to) {
               if (from != to) {
-                session.apply(g.moveLayer(from, to), 'Move ${layers[from]?.spec.name ?? 'picture'}');
+                scope.apply(g.moveLayer(from, to), 'Move ${layers[from]?.title ?? 'picture'}');
               }
             },
             itemBuilder: (context, at) {
-              final gene = layers[at], i = at > g.behind ? at - 1 : at;
+              final gene = layers[at], i = g.indexOfLayer(at);
               return ReorderableDelayedDragStartListener(
-                key: gene == null ? const ValueKey('picture') : ObjectKey(gene),
+                key: ValueKey(gene == null ? 'picture' : gene.group == null ? gene : gene.id),
                 index: at,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: gene == null
                       ? Tooltip(
-                          message: 'Picture. Filters before it go behind it',
-                          child: _pill(onTap: onLayers, icon: Icons.image_outlined))
+                          message: scope.isGroup && g.start == Start.below
+                              ? 'Everything below the group'
+                              : 'Picture. Filters before it go behind it',
+                          child: _pill(
+                              onTap: onLayers,
+                              icon: scope.isGroup && g.start == Start.below
+                                  ? Icons.vertical_align_bottom
+                                  : Icons.image_outlined))
                       : Opacity(
                           opacity: gene.enabled ? 1 : 0.5,
                           child: _pill(
                               onTap: () => onEdit(i),
-                              icon: gene.enabled ? null : Icons.visibility_off,
-                              text: '${i + 1}  ${gene.spec.name}'),
+                              icon: !gene.enabled
+                                  ? Icons.visibility_off
+                                  : gene.group == null
+                                      ? null
+                                      : Icons.folder_outlined,
+                              text: '${i + 1}  ${gene.title}'),
                         ),
                 ),
               );
@@ -406,10 +488,10 @@ class _FilterStrip extends StatelessWidget {
         TextButton.icon(
             onPressed: onLayers, icon: const Icon(Icons.layers_outlined, size: 20), label: const Text('Layers')),
         IconButton(
-            onPressed: session.canFlatten ? onFlatten : null,
+            onPressed: scope.canFlatten ? onFlatten : null,
             icon: const Icon(Icons.compress),
             color: accent,
-            tooltip: 'Flatten'),
+            tooltip: scope.isGroup ? 'Flatten this group' : 'Flatten'),
         const SizedBox(width: 4),
       ]),
     );
@@ -428,7 +510,11 @@ class _FilterStrip extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(right: text == null ? 0 : 6),
                   child: Icon(icon,
-                      size: text == null ? 20 : 16, semanticLabel: icon == Icons.visibility_off ? 'Hidden' : null),
+                      size: text == null ? 20 : 16, semanticLabel: switch (icon) {
+                        Icons.visibility_off => 'Hidden',
+                        Icons.folder_outlined => 'Group',
+                        _ => null,
+                      }),
                 ),
               if (text != null)
                 // Short enough to drag along the strip of a small phone.

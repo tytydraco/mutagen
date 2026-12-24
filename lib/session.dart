@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'engine/canvas.dart';
 import 'engine/genome.dart';
+import 'engine/layer_image.dart';
 import 'engine/renderer.dart';
 import 'engine/sample.dart';
 import 'platform/platform.dart' as platform;
@@ -78,7 +79,7 @@ enum Guides {
 /// the settings.
 class Session extends ChangeNotifier {
   static const maxLongSide = 4096;
-  static const _thumbSize = 420, _maxEdits = 200, _maxPictures = 6;
+  static const _thumbSize = 420, _maxEdits = 200, _maxPictures = 6, _maxLayerImages = 16;
 
   final Renderer renderer = Renderer();
 
@@ -98,12 +99,19 @@ class Session extends ChangeNotifier {
   GalleryView choiceView = GalleryView.carousel;
   PreviewQuality quality = PreviewQuality.normal;
   Guides guides = Guides.none;
+
+  /// Whether a group is shown in the whole picture while it is worked on.
+  bool groupInPicture = false;
   SliderRange sliderRange = SliderRange.usual;
   bool saveAsJpeg = false;
   int jpegQuality = 92;
   double saveScale = 1;
 
   SharedPreferences? _prefs;
+
+  /// The flattened layers read when starting, by name.
+  Map<String, LayerImage> _images = {};
+  Future<void> _filesSaved = Future.value();
 
   bool get isReady => _work != null;
 
@@ -130,12 +138,15 @@ class Session extends ChangeNotifier {
       try {
         final photo = await _decode(bytes, maxLongSide);
         _photo = photo;
+        final files = await platform.loadLayers();
+        _images = {for (final MapEntry(:key, :value) in files.entries) key: LayerImage(value, id: key)};
         _read('session', (j) => _restoreEdits(j, bytes));
         if (_edits.isEmpty) _edits = [Edit(Picture(bytes), CanvasSpec.of(photo), Genome(), 'Open picture')];
       } catch (_) {
         // The saved picture is unreadable; start again with the sample.
       }
     }
+    _images = {};
     if (_edits.isEmpty) {
       final sample = await paintSample(1536, 2048);
       final file = await _png(sample);
@@ -175,7 +186,7 @@ class Session extends ChangeNotifier {
     final edits = [
       for (final e in j['edits'] as List)
         Edit(picture, CanvasSpec.fromJson(e['canvas']) ?? CanvasSpec.of(photo),
-            Genome.fromJson(e['genome'] as List), e['label'] as String),
+            Genome.fromJson(e['genome'] as List, _images), e['label'] as String),
     ];
     final at = j['at'] as int;
     if (at < 0 || at >= edits.length) return;
@@ -206,14 +217,21 @@ class Session extends ChangeNotifier {
       while (to < _edits.length && same(_edits[to])) {
         to++;
       }
-      await _prefs?.setString('session', jsonEncode({
+      final layers = {
+        for (final e in _edits.sublist(from, to))
+          for (final i in e.genome.images) i.id: i.file,
+      };
+      final text = jsonEncode({
         'blank': current.picture.isBlank,
         'at': _at - from,
         'edits': [
           for (final e in _edits.sublist(from, to))
             {'label': e.label, 'canvas': e.canvas.toJson(), 'genome': e.genome.toJson()},
         ],
-      }));
+      });
+      // One at a time, and before anything needs them.
+      await (_filesSaved = _filesSaved.then((_) => platform.saveLayers(layers)));
+      await _prefs?.setString('session', text);
     }
     await _prefs?.setString('settings', jsonEncode({
       'view': view.name,
@@ -279,6 +297,23 @@ class Session extends ChangeNotifier {
 
   bool get canFlatten => genome.active.isNotEmpty;
 
+  /// Draws a group into one layer, which stays in the group by itself. Nothing
+  /// outside it changes. [alone] is how the group looks without the rest.
+  Future<void> flattenGroup(int id, Genome alone, void Function(double) onProgress) async {
+    final result = await renderer.renderForExport(alone, _source!, onProgress);
+    final Uint8List file;
+    try {
+      file = await _png(result);
+    } finally {
+      result.dispose();
+    }
+    final way = genome.wayTo(id);
+    if (way == null) return;
+    final (list, i) = way.last;
+    final layer = Gene(filterId: 'image', image: LayerImage(file));
+    apply(genome.withGroup(id, Genome([layer], 0, Start.empty)), 'Flatten ${list.genes[i].title}');
+  }
+
   /// Draws every filter into the picture, which then has none.
   Future<void> flatten(void Function(double) onProgress) async {
     final result = await renderer.renderForExport(genome, _source!, onProgress);
@@ -310,6 +345,10 @@ class Session extends ChangeNotifier {
     while (_edits.skip(drop).map((e) => e.picture).toSet().length > _maxPictures) {
       drop++;
     }
+    while (drop < _edits.length - 1 &&
+        _edits.skip(drop).expand((e) => e.genome.images).toSet().length > _maxLayerImages) {
+      drop++;
+    }
     _edits = _edits.sublist(drop);
     _at = _edits.length - 1;
   }
@@ -317,6 +356,10 @@ class Session extends ChangeNotifier {
   void _show({required bool redraw}) {
     if (redraw) _drawCanvas();
     notifyListeners();
+    final used = genome.images.toSet();
+    for (final i in {for (final e in _edits) ...e.genome.images}.difference(used)) {
+      i.rest();
+    }
     _save();
   }
 

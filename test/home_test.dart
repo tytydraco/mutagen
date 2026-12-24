@@ -396,7 +396,9 @@ void main() {
     expect(s.genome.genes.first.enabled, isFalse);
     await tester.tap(find.byTooltip('Show Flat color'));
     await settle(tester, 5);
-    await tester.tap(find.byTooltip('Duplicate Flat color'));
+    await tester.tap(find.byTooltip('More for Flat color'));
+    await settle(tester);
+    await tester.tap(find.text('Duplicate'));
     await settle(tester, 5);
     expect(layers(), 'flat_color flat_color * cut_shape');
     await tester.tap(find.byTooltip('Remove Flat color').first);
@@ -427,6 +429,70 @@ void main() {
     await tester.tap(find.text('Add'));
     await settle(tester);
     expect(s.genome.genes.last.includesBehind, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('a group opens in a screen of its own, and closes with undo', (tester) async {
+    await open(tester);
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await settle(tester);
+    }
+
+    String layers([Genome? g]) => [
+          for (final x in (g ?? s.genome).layers) x?.group == null ? x?.filterId ?? '*' : '(${layers(x!.group!)})',
+        ].join(' ');
+
+    s.apply(Genome([Gene(filterId: 'flat_color'), Gene(filterId: 'invert')]), 'Two');
+    await settle(tester, 5);
+    await tap(find.text('Layers'));
+    await tap(find.byTooltip('More for Flat color'));
+    await tap(find.text('Put in a new group'));
+    expect(layers(), '* (flat_color) invert');
+    expect(find.text('Flat color group'), findsWidgets);
+    expect(find.text('Group in picture'), findsOneWidget);
+
+    // Only the group is changed by what is added here.
+    await tap(find.text(allFilters.first.name).last);
+    await tap(find.text('Add'));
+    expect(layers(), '* (flat_color ${allFilters.first.id}) invert');
+
+    // Its own settings are for the group as a whole.
+    await tap(find.byTooltip('Name, blend and area'));
+    await tester.enterText(find.byType(TextField), 'Sky');
+    await tap(find.text('Done'));
+    expect(s.genome.genes.first.title, 'Sky');
+    await tap(find.text('Only this group'));
+    expect(s.groupInPicture, isTrue);
+    await tap(find.text('Whole picture'));
+
+    // Groups go in groups, and layers come out.
+    await tap(find.text('Layers'));
+    await tap(find.text('New group'));
+    await tap(find.text('Empty group'));
+    expect(layers(), '* (flat_color ${allFilters.first.id} ()) invert');
+    expect(find.text('Group in picture › Sky'), findsOneWidget);
+    expect(find.text('Aurora'), findsOneWidget, reason: 'shows what can fill it');
+    await tap(find.byType(BackButton).last);
+    await tap(find.byTooltip('More for Flat color'));
+    await tap(find.text('Move into Group 2'));
+    expect(layers(), '* (${allFilters.first.id} (flat_color)) invert');
+    await tap(find.byTooltip('More for ${allFilters.first.name}'));
+    await tap(find.text('Move out of Sky'));
+    expect(layers(), '* ((flat_color)) ${allFilters.first.id} invert');
+
+    await tap(find.text('Flatten'));
+    await settle(tester, 40);
+    expect(layers(), '* (image) ${allFilters.first.id} invert');
+
+    // Back before there was a group, both of its screens close.
+    while (s.undoLabel != 'Two') {
+      await tester.runAsync(s.undo);
+      await settle(tester, 5);
+    }
+    await settle(tester);
+    expect(find.byType(EditorPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(LayersPage), findsOneWidget);
     await close(tester);
   });
 }

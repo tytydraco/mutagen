@@ -44,6 +44,7 @@ class Gallery<T> extends StatefulWidget {
     this.isSelected,
     this.primary,
     this.onSearch,
+    this.firstGroup,
   });
 
   final Session session;
@@ -73,6 +74,9 @@ class Gallery<T> extends StatefulWidget {
   /// Called when the search opens and will need room.
   final VoidCallback? onSearch;
 
+  /// The group to show at first, instead of all.
+  final String? firstGroup;
+
   @override
   State<Gallery<T>> createState() => _GalleryState<T>();
 }
@@ -81,7 +85,7 @@ class _GalleryState<T> extends State<Gallery<T>> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   bool _searching = false;
-  String? _group;
+  late String? _group = widget.firstGroup;
 
   late final _groups = {for (final i in widget.items) ?i.group};
   String get _all => 'All ${widget.items.length} ${widget.noun}'.trimRight();

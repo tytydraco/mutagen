@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
-import '../session.dart';
+import '../scope.dart';
 import 'gallery.dart';
 
 /// The seed that previews use. Added filters start with it too, so that they
 /// look the way they did in the list.
 const previewSeed = 7.0;
 
-/// Every filter, each shown on the current picture.
+/// Every filter, each shown on the picture or group being worked on.
 class FilterBrowser extends StatelessWidget {
   const FilterBrowser({
     super.key,
-    required this.session,
+    required this.scope,
     required this.onPick,
     required this.onAdd,
     required this.onFullScreen,
@@ -22,24 +22,30 @@ class FilterBrowser extends StatelessWidget {
     this.onSearch,
   });
 
-  final Session session;
+  final LayerScope scope;
 
   /// To set the filter up first, to add it as it is, and to look at it closely.
   final ValueChanged<FilterSpec> onPick, onAdd, onFullScreen;
   final bool? primary;
   final VoidCallback? onSearch;
 
-  static final _items = [
+  static List<PreviewItem<FilterSpec>> _itemsFrom(Start start) => [
     for (final f in allFilters)
-      PreviewItem(f, Genome([Gene(filterId: f.id, seed: previewSeed)]), f.name,
+      PreviewItem(f, Genome([Gene(filterId: f.id, seed: previewSeed)], 0, start), f.name,
           group: f.category, extraWords: f.params.map((p) => '${p.name} ${p.choices.join(' ')}').join(' ')),
   ];
 
+  static final _onPicture = _itemsFrom(Start.below), _onLayer = _itemsFrom(Start.layer);
+
   @override
-  Widget build(BuildContext context) => Gallery<FilterSpec>(
+  Widget build(BuildContext context) {
+    final session = scope.session, isLayer = scope.isLayer;
+    return Gallery<FilterSpec>(
         session: session,
-        genome: session.genome,
-        items: _items,
+        genome: scope.alone(scope.genome),
+        items: isLayer ? _onLayer : _onPicture,
+        // Nothing else shows on an empty layer.
+        firstGroup: isLayer && scope.genome.genes.isEmpty ? 'Generate' : null,
         noun: 'filters',
         view: session.view,
         onView: (v) => session.change(() => session.view = v),
@@ -55,4 +61,5 @@ class FilterBrowser extends StatelessWidget {
         primary: primary,
         onSearch: onSearch,
       );
+  }
 }

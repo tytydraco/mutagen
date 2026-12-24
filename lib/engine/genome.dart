@@ -5,17 +5,29 @@ import 'package:flutter/foundation.dart';
 import 'blend.dart';
 import 'filter.dart';
 import 'filters.g.dart';
+import 'layer_image.dart';
 
 /// How many colors a custom palette can have.
 const minStops = 2, maxStops = 8;
 
-/// How many filters one picture can have.
+/// How many filters the picture can have, and each group.
 const maxFilters = 24;
 
 /// The size of the pattern that limits where a filter shows.
 const maskScaleSpec = ParamSpec('Scale', 0.5, 20, 4, ParamKind.number, reach: (0.1, 200));
 
-/// One filter with its settings, and how its result blends over its input.
+/// Stand in for a filter in the two other kinds of [Gene].
+const _groupSpec = FilterSpec('group', 'Group', 'Group', []);
+const _imageSpec = FilterSpec('image', 'Flattened layer', 'Picture', []);
+
+FilterSpec? _specOf(Object? id) => switch (id) {
+      'group' => _groupSpec,
+      'image' => _imageSpec,
+      _ => filterById[id],
+    };
+
+/// One filter with its settings, and how its result blends over its input. In
+/// place of a filter it can have a [group] of them, or an [image].
 @immutable
 class Gene {
   Gene({
@@ -35,8 +47,87 @@ class Gene {
     this.includesBehind = false,
     this.enabled = true,
     this.colors,
-  }) : values = List.unmodifiable(
-            values ?? [for (final p in filterById[filterId]!.params) p.def]);
+    this.group,
+    this.image,
+    this.name,
+    int? id,
+  })  : assert((filterId == 'group') == (group != null) && (filterId == 'image') == (image != null)),
+        id = group == null ? 0 : id ?? _nextId++,
+        values = List.unmodifiable(values ?? [for (final p in _specOf(filterId)!.params) p.def]);
+
+  Gene.group(Genome this.group, {this.name, this.includesBehind = false})
+      : filterId = 'group',
+        id = _nextId++,
+        values = const [],
+        seed = 1,
+        opacity = 1,
+        blend = BlendKind.normal,
+        mask = MaskKind.none,
+        maskPosition = 0.5,
+        maskSoftness = 0.15,
+        maskScale = 4,
+        maskAngle = 0,
+        maskInvert = false,
+        affects = AffectKind.all,
+        fromOriginal = false,
+        enabled = true,
+        colors = null,
+        image = null;
+
+  static int _nextId = 1;
+
+  /// Tells groups apart however they are changed or moved. Zero for the rest.
+  final int id;
+  final Genome? group;
+  final LayerImage? image;
+
+  /// What the user calls it, if anything.
+  final String? name;
+
+  String get title => name ?? spec.name;
+
+  /// Whether it is laid over what is below it like a sheet of its own, instead
+  /// of changing it.
+  bool get isLayer => image != null || (group != null && group!.start != Start.below);
+
+  /// Whether it shows something even with nothing below it.
+  bool get _draws => isLayer || spec.isGenerator || fromOriginal || (group?.active.any((g) => g._draws) ?? false);
+
+  /// Whether nothing but [group], [image] or the filter's settings decides how
+  /// it looks.
+  bool get isPlain =>
+      opacity == 1 && blend == BlendKind.normal && mask == MaskKind.none && affects == AffectKind.all;
+
+  /// The same without its own blend mode, opacity or area.
+  Gene get plain => copyWith(
+      opacity: 1,
+      blend: BlendKind.normal,
+      mask: MaskKind.none,
+      affects: AffectKind.all,
+      includesBehind: false,
+      enabled: true);
+
+  /// The same with the blend mode, opacity and area of [o].
+  Gene _lookingLike(Gene o) => copyWith(
+      opacity: o.opacity,
+      blend: o.blend,
+      mask: o.mask,
+      maskPosition: o.maskPosition,
+      maskSoftness: o.maskSoftness,
+      maskScale: o.maskScale,
+      maskAngle: o.maskAngle,
+      maskInvert: o.maskInvert,
+      affects: o.affects,
+      includesBehind: o.includesBehind,
+      enabled: o.enabled);
+
+  /// A copy that can live beside this one.
+  Gene duplicated() {
+    final g = group;
+    return g == null
+        ? copyWith()
+        : copyWith(id: _nextId++, group: g.copyWith(genes: [for (final x in g.genes) x.duplicated()]));
+  }
 
   final String filterId;
   final List<double> values;
@@ -58,7 +149,7 @@ class Gene {
   /// it, instead of leaving them to show through.
   final bool includesBehind;
 
-  FilterSpec get spec => filterById[filterId]!;
+  FilterSpec get spec => _specOf(filterId)!;
 
   /// The colors of the palette in use, for filters that have one.
   List<ColorStop> get stops {
@@ -83,6 +174,9 @@ class Gene {
     bool? includesBehind,
     bool? enabled,
     List<ColorStop>? colors,
+    Genome? group,
+    String? name,
+    int? id,
   }) =>
       Gene(
         filterId: filterId,
@@ -101,6 +195,10 @@ class Gene {
         includesBehind: includesBehind ?? this.includesBehind,
         enabled: enabled ?? this.enabled,
         colors: colors ?? this.colors,
+        group: group ?? this.group,
+        image: image,
+        name: name ?? this.name,
+        id: id ?? this.id,
       );
 
   /// The same filter, used the same way, with settings drawn around its
@@ -153,6 +251,9 @@ class Gene {
         if (includesBehind) 'all': true,
         if (!enabled) 'off': true,
         if (colors case final c?) 'k': [for (final (at, color) in c) [at, color]],
+        if (name != null) 'n': name,
+        if (group case final g?) ...{'id': id, 'start': g.start.name, 'g': g.toJson()},
+        if (image case final i?) 'file': i.id,
       };
 
   static List<ColorStop>? _colorsFrom(Object? j) {
@@ -164,11 +265,15 @@ class Gene {
     ]..sort((a, b) => a.$1.compareTo(b.$1));
   }
 
-  /// Returns null when the filter no longer exists. Values are matched by
+  /// Returns null when the filter no longer exists, or the file isn't one of
+  /// [images]. Values are matched by
   /// position; missing ones get their default, and none goes past its furthest limit.
-  static Gene? fromJson(Map<String, dynamic> j) {
-    final spec = filterById[j['f']];
-    if (spec == null) return null;
+  static Gene? fromJson(Map<String, dynamic> j, [Map<String, LayerImage> images = const {}]) {
+    final spec = _specOf(j['f']);
+    final image = spec == _imageSpec ? images[j['file']] : null;
+    if (spec == null || (spec == _imageSpec && image == null)) return null;
+    final id = (j['id'] as num?)?.toInt();
+    if (id != null) _nextId = math.max(_nextId, id + 1);
     final v = (j['v'] as List? ?? const []).cast<num>();
     double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
     return Gene(
@@ -191,21 +296,46 @@ class Gene {
       includesBehind: j['all'] == true,
       enabled: j['off'] != true,
       colors: _colorsFrom(j['k']),
+      group: spec == _groupSpec
+          ? Genome.fromJson(j['g'] as List? ?? const [], images, Start.values.asNameMap()[j['start']] ?? Start.empty)
+          : null,
+      image: image,
+      name: j['n'] as String?,
+      id: id,
     );
   }
 }
 
-/// Everything done to the picture: filters in order, from back to front. The
-/// first [behind] of them make up layers of their own behind the picture, seen
-/// wherever it is see-through. The rest change the picture.
+/// What the filters of a [Genome] have to work on.
+enum Start {
+  /// Whatever is there already. For the whole picture, that is the picture.
+  below,
+
+  /// The untouched picture.
+  picture,
+
+  /// Nothing. The filters make up a layer of their own.
+  empty,
+
+  /// Like [below], where that is itself a layer being made. Only for previews.
+  layer,
+}
+
+/// Everything done to the picture or in a group: filters in order, from back
+/// to front. The first [behind] of them make up layers of their own behind the
+/// picture, seen wherever it is see-through. The rest change the picture.
 @immutable
 class Genome {
-  Genome([List<Gene> genes = const [], int behind = 0])
+  Genome([List<Gene> genes = const [], int behind = 0, this.start = Start.below])
       : genes = List.unmodifiable(genes),
-        behind = behind.clamp(0, genes.length);
+        behind = start == Start.empty ? 0 : behind.clamp(0, genes.length);
 
   final List<Gene> genes;
   final int behind;
+  final Start start;
+
+  Genome copyWith({List<Gene>? genes, int? behind, Start? start}) =>
+      Genome(genes ?? this.genes, behind ?? this.behind, start ?? this.start);
 
   static bool _isActive(Gene g) => g.enabled && g.opacity > 0;
 
@@ -213,37 +343,110 @@ class Genome {
   Iterable<Gene> get activeBehind => genes.take(behind).where(_isActive);
   Iterable<Gene> get activeInFront => genes.skip(behind).where(_isActive);
 
-  Genome replace(int i, Gene g) => Genome([...genes]..[i] = g, behind);
-  Genome removeAt(int i) => Genome([...genes]..removeAt(i), i < behind ? behind - 1 : behind);
-  Genome add(Gene g) => Genome([...genes, g], behind);
-  Genome duplicate(int i) =>
-      Genome([...genes]..insert(i + 1, genes[i].copyWith()), i < behind ? behind + 1 : behind);
+  /// Everything that takes drawing, inside groups too.
+  Iterable<Gene> get deepActive => active.expand((g) => [g, ...?g.group?.deepActive]);
 
-  /// The filters with null for the picture itself, from back to front.
-  List<Gene?> get layers => [...genes.take(behind), null, ...genes.skip(behind)];
+  /// Every flattened layer, inside groups and hidden ones too.
+  Iterable<LayerImage> get images => genes.expand((g) => [?g.image, ...?g.group?.images]);
+
+  Genome replace(int i, Gene g) => copyWith(genes: [...genes]..[i] = g);
+  Genome removeAt(int i) => copyWith(genes: [...genes]..removeAt(i), behind: i < behind ? behind - 1 : behind);
+  Genome add(Gene g) => copyWith(genes: [...genes, g]);
+  Genome duplicate(int i) => insertAfter(i, genes[i].duplicated());
+
+  /// Puts [g] right in front of the filter at [i].
+  Genome insertAfter(int i, Gene g) =>
+      copyWith(genes: [...genes]..insert(i + 1, g), behind: i < behind ? behind + 1 : behind);
+
+  /// The filters with null for the picture, or for what a group has instead,
+  /// from back to front.
+  List<Gene?> get layers =>
+      start == Start.empty ? genes : [...genes.take(behind), null, ...genes.skip(behind)];
+
+  /// Where in [genes] the filter at [at] in [layers] is.
+  int indexOfLayer(int at) => start == Start.empty || at <= behind ? at : at - 1;
 
   /// Moves one of the [layers], which may be the picture.
   Genome moveLayer(int from, int to) {
-    final l = layers;
+    final l = [...layers];
     l.insert(to, l.removeAt(from));
-    return Genome([for (final g in l) ?g], l.indexOf(null));
+    return copyWith(genes: [for (final g in l) ?g], behind: l.indexOf(null));
   }
 
-  /// Whether the filter at [i] is behind the picture with nothing to change.
+  /// Whether the filter at [i] has nothing below it to change.
   bool isIdle(int i) =>
-      i < behind &&
-      !genes.take(i + 1).any((g) => _isActive(g) && (g.spec.isGenerator || g.fromOriginal));
+      (start == Start.empty || i < behind) && !genes.take(i + 1).any((g) => _isActive(g) && g._draws);
+
+  // Groups.
+
+  /// The way to a group: each list on it from the outside in, and where the
+  /// next one is. Null if there is no such group.
+  List<(Genome, int)>? wayTo(int id) {
+    for (final (i, g) in genes.indexed) {
+      if (g.group == null) continue;
+      if (g.id == id) return [(this, i)];
+      if (g.group!.wayTo(id) case final way?) return [(this, i), ...way];
+    }
+    return null;
+  }
+
+  /// Changes what is in a group, however deep it is.
+  Genome withGroup(int id, Genome inside) {
+    final way = wayTo(id);
+    if (way == null) return this;
+    var now = inside;
+    for (final (list, i) in way.reversed) {
+      now = list.replace(i, list.genes[i].copyWith(group: now));
+    }
+    return now;
+  }
+
+  /// Puts one filter in a group of its own, which looks the same. What draws
+  /// something becomes a separate layer. What changes something still does.
+  Genome wrap(int i) {
+    final g = genes[i];
+    final start = g.isLayer || g.spec.isGenerator ? Start.empty : Start.below;
+    return replace(i, Gene.group(Genome([g.plain], 0, start), name: '${g.title} group')._lookingLike(g).copyWith(seed: g.seed));
+  }
+
+  /// Whether the group at [i] can be replaced by what is in it. One that
+  /// starts from the picture would then change everything below it instead.
+  bool canUngroup(int i) {
+    final inside = genes[i].group;
+    return inside != null &&
+        inside.start != Start.picture &&
+        genes.length - 1 + inside.genes.length <= maxFilters;
+  }
+
+  Genome ungroup(int i) {
+    final g = genes[i], inside = g.group!.genes;
+    final out = inside.length == 1 && inside.single.isPlain
+        ? [inside.single._lookingLike(g).copyWith(enabled: g.enabled && inside.single.enabled)]
+        : [
+            for (final x in inside)
+              x.copyWith(enabled: g.enabled && x.enabled, includesBehind: g.includesBehind),
+          ];
+    return copyWith(
+        genes: [...genes]..replaceRange(i, i + 1, out), behind: i < behind ? behind - 1 + out.length : behind);
+  }
+
+  /// Moves a filter to the front of the group at [group].
+  Genome moveInto(int i, int group) {
+    final to = genes[group];
+    return replace(group, to.copyWith(group: to.group!.add(genes[i].copyWith(includesBehind: false)))).removeAt(i);
+  }
 
   List<Object?> toJson() => [
         for (final (i, g) in genes.indexed) {...g.toJson(), if (i < behind) 'under': true},
       ];
 
-  static Genome fromJson(List<dynamic> j) {
+  static Genome fromJson(List<dynamic> j,
+      [Map<String, LayerImage> images = const {}, Start start = Start.below]) {
     final behind = <Gene>[], front = <Gene>[];
     for (final g in j) {
-      final gene = Gene.fromJson((g as Map).cast<String, dynamic>());
+      final gene = Gene.fromJson((g as Map).cast<String, dynamic>(), images);
       if (gene != null) (g['under'] == true ? behind : front).add(gene);
     }
-    return Genome([...behind, ...front], behind.length);
+    return Genome([...behind, ...front], behind.length, start);
   }
 }

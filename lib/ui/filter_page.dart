@@ -6,21 +6,23 @@ import '../engine/blend.dart';
 import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
+import '../scope.dart';
 import '../session.dart';
 import 'controls.dart';
 import 'gallery.dart';
 import 'palette_page.dart';
+import 'scope_view.dart';
 import 'theme.dart';
 import 'zoom_view.dart';
 
 /// Every setting of one filter, beside the picture. Pops with the new filters,
 /// or null if nothing should change.
 class FilterPage extends StatefulWidget {
-  const FilterPage({super.key, required this.session, required this.genome, required this.index, this.isNew = false});
+  const FilterPage({super.key, required this.scope, required this.genome, required this.index, this.isNew = false});
 
-  final Session session;
+  final LayerScope scope;
 
-  /// All the filters, including the one at [index] that is being set.
+  /// All the filters there, including the one at [index] that is being set.
   final Genome genome;
   final int index;
 
@@ -44,11 +46,20 @@ enum _Tab {
 
 class _FilterPageState extends State<FilterPage> {
   late Genome _g = widget.genome;
+  late final _name = TextEditingController(text: _gene.title);
+  LayerScope get _scope => widget.scope;
+  Session get _session => _scope.session;
   final _rng = math.Random();
   _Tab _tab = _Tab.settings;
 
   int get _i => widget.index;
   Gene get _gene => _g.genes[_i];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   void _set(Gene g) => setState(() => _g = _g.replace(_i, g));
 
@@ -57,12 +68,13 @@ class _FilterPageState extends State<FilterPage> {
   /// Opens a gallery of different versions of the filter, each drawn as the
   /// whole picture would come out with it.
   Future<void> _browse(String title, List<_Option> options) async {
-    final session = widget.session, g = _g, now = _gene;
+    final session = _session, g = _g, now = _gene;
     // The filters before this one stay the same, so they are drawn only once,
     // unless some are behind the picture and can't be drawn into it yet.
     final once = g.behind == 0;
-    final before = once ? Genome(g.genes.sublist(0, _i)) : Genome(), after = g.genes.sublist(_i + 1);
-    Genome drawn(Gene v) => once ? Genome([v, ...after]) : g.replace(_i, v);
+    final before = once ? _scope.alone(g.copyWith(genes: g.genes.sublist(0, _i))) : Genome();
+    final after = g.genes.sublist(_i + 1), start = _scope.isLayer ? Start.layer : Start.below;
+    Genome drawn(Gene v) => once ? Genome([v, ...after], 0, start) : _scope.alone(g.replace(_i, v));
     final items = [
       for (final o in options)
         PreviewItem(o.gene, drawn(o.gene.copyWith(enabled: true)), o.label, group: o.group),
@@ -90,7 +102,7 @@ class _FilterPageState extends State<FilterPage> {
                 ],
                 onEnter: use,
                 onFullScreen: (v) =>
-                    showFullScreen(context, session, g.replace(_i, v.copyWith(enabled: true))),
+                    showFullScreen(context, session, _scope.shown(g.replace(_i, v.copyWith(enabled: true)))),
               ),
             ),
           ),
@@ -112,9 +124,9 @@ class _FilterPageState extends State<FilterPage> {
       context,
       MaterialPageRoute<List<ColorStop>>(
         builder: (_) => PalettePage(
-          session: widget.session,
+          session: _session,
           colors: gene.stops,
-          draw: (c) => g.replace(_i, custom(c).copyWith(enabled: true)),
+          draw: (c) => _scope.shown(g.replace(_i, custom(c).copyWith(enabled: true))),
         ),
       ),
     );
@@ -153,6 +165,7 @@ class _FilterPageState extends State<FilterPage> {
 
   List<Widget> _settings() {
     final gene = _gene, spec = gene.spec;
+    if (gene.group case final group?) return _group(gene, group);
     return [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -175,15 +188,16 @@ class _FilterPageState extends State<FilterPage> {
         ]),
       ),
       if (spec.params.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('This filter has no settings of its own.', style: TextStyle(color: inkSoft)),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(gene.image == null ? 'This filter has no settings of its own.' : 'A picture made by flattening.',
+              style: const TextStyle(color: inkSoft)),
         ),
       for (final (i, p) in spec.params.indexed) ...[
         ParamControl(
           spec: p,
           value: gene.values[i],
-          stretch: widget.session.sliderRange.stretch,
+          stretch: _session.sliderRange.stretch,
           onStart: () {},
           onChanged: (v) => _set(gene.withValue(i, v)),
           onBrowse: () => _browse(p.name, [
@@ -207,6 +221,34 @@ class _FilterPageState extends State<FilterPage> {
     ];
   }
 
+  List<Widget> _group(Gene gene, Genome group) => [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: TextField(
+            controller: _name,
+            maxLength: 40,
+            decoration: const InputDecoration(labelText: 'Name', counterText: '', border: OutlineInputBorder()),
+            onChanged: (v) => _set(gene.copyWith(name: v.trim().isEmpty ? 'Group' : v.trim())),
+          ),
+        ),
+        RadioGroup<Start>(
+          groupValue: group.start,
+          onChanged: (v) => _set(gene.copyWith(group: group.copyWith(start: v))),
+          child: Column(children: [
+            for (final (start, title, help) in const [
+              (Start.empty, 'Start empty', 'A layer of its own'),
+              (Start.picture, 'Start with the picture', 'A layer with the picture you opened on it'),
+              (Start.below, 'Start with everything below', 'Its filters change what is already there'),
+            ])
+              RadioListTile(
+                value: start,
+                title: Text(title, style: const TextStyle(fontSize: 14)),
+                subtitle: Text(help, style: const TextStyle(fontSize: 13, color: inkSoft)),
+              ),
+          ]),
+        ),
+      ];
+
   List<Widget> _blend() {
     final gene = _gene;
     return [
@@ -214,7 +256,7 @@ class _FilterPageState extends State<FilterPage> {
           group: (b) => b.group),
       _fraction('Opacity', gene.opacity, (v) => gene.copyWith(opacity: v)),
       _choice('Changes', AffectKind.values, gene.affects, (a) => a.label, (a) => gene.copyWith(affects: a)),
-      if (_i > 0 || _g.behind > 0)
+      if (!gene.isLayer && (_i > 0 || _g.behind > 0 || _scope.isGroup))
         _switch('Start from the original picture', gene.fromOriginal, (v) => _set(gene.copyWith(fromOriginal: v)),
             help: 'Then blend over the filters before it'),
       if (_g.behind > 0 && _i >= _g.behind)
@@ -234,7 +276,7 @@ class _FilterPageState extends State<FilterPage> {
           ParamControl(
             spec: maskScaleSpec,
             value: gene.maskScale,
-            stretch: widget.session.sliderRange.stretch,
+            stretch: _session.sliderRange.stretch,
             onStart: () {},
             onChanged: (v) => _set(gene.copyWith(maskScale: v)),
           ),
@@ -264,7 +306,8 @@ class _FilterPageState extends State<FilterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = PictureView(session: widget.session, genome: _g);
+    final preview = ListenableBuilder(
+        listenable: _session, builder: (_, _) => ScopePicture(scope: _scope, genome: _g));
     final controls = Material(
       color: panel,
       child: Column(children: [
@@ -298,7 +341,7 @@ class _FilterPageState extends State<FilterPage> {
         leading: IconButton(
             onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: 'Cancel'),
         titleSpacing: 0,
-        title: Text(_gene.spec.name, overflow: TextOverflow.ellipsis),
+        title: Text(_gene.title, overflow: TextOverflow.ellipsis),
         actions: [
           if (!widget.isNew) ...[
             IconButton(

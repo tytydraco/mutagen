@@ -116,6 +116,47 @@ void main() {
     expect(back.isIdle(0), isFalse);
   });
 
+  test('groups wrap, take in, give back and find their way when nested', () {
+    String text(Genome g) => [
+          for (final x in g.layers) x?.group == null ? x?.filterId ?? '*' : '(${text(x!.group!)})',
+        ].join(' ');
+    final g = Genome([
+      Gene(filterId: 'swirl', opacity: 0.4),
+      Gene(filterId: 'flat_color', blend: BlendKind.multiply, enabled: false, seed: 5),
+      Gene(filterId: 'invert'),
+    ]);
+    // A layer goes in a group that starts empty, and a filter keeps working.
+    final a = g.wrap(1), group = a.genes[1];
+    expect(text(a), '* swirl (flat_color) invert');
+    expect((group.group!.start, group.blend, group.enabled, group.seed), (Start.empty, BlendKind.multiply, false, 5));
+    expect((group.group!.genes.single.blend, group.group!.genes.single.enabled), (BlendKind.normal, true));
+    expect(text(g.wrap(0)), '* (* swirl) flat_color invert');
+    expect(text(a.ungroup(1)), text(g));
+    expect(a.ungroup(1).genes[1].blend, BlendKind.multiply);
+
+    final b = a.moveInto(2, 1);
+    expect(text(b), '* swirl (flat_color invert)');
+    expect(text(b.moveInto(0, 1)), '* (flat_color invert swirl)');
+    final deep = b.withGroup(group.id, b.genes[1].group!.wrap(1));
+    expect(text(deep), '* swirl (flat_color (* invert))');
+    final inner = deep.genes[1].group!.genes[1];
+    expect(deep.wayTo(inner.id)!.map((w) => w.$2), [1, 1]);
+    expect(text(deep.withGroup(inner.id, Genome())), '* swirl (flat_color (*))');
+    expect(deep.wayTo(-1), null);
+
+    // A copy is a group of its own, all the way in.
+    final twice = deep.duplicate(1);
+    expect(twice.genes[2].id, isNot(group.id));
+    expect(twice.genes[2].group!.genes[1].id, isNot(inner.id));
+
+    final saved = Genome.fromJson(jsonDecode(jsonEncode(twice.toJson())) as List);
+    expect(text(saved), text(twice));
+    expect(saved.genes[1].id, group.id);
+    expect(saved.genes[1].title, 'Flat color group');
+    expect(Gene.group(Genome()).id, greaterThan(twice.genes[2].group!.genes[1].id));
+    expect(Genome([Gene.group(Genome([], 0, Start.picture))]).canUngroup(0), isFalse);
+  });
+
   test('sliders map to values and back', () {
     for (final p in allFilters.expand((f) => f.params)) {
       expect(p.fromSlider(p.toSlider(p.def)), closeTo(p.def, 1e-6), reason: p.name);

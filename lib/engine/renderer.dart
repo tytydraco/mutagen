@@ -3,11 +3,19 @@ import 'dart:ui' as ui;
 
 import 'filter.dart';
 import 'genome.dart';
+import 'layer_image.dart';
+
+/// What stays the same all through one render.
+typedef _Job = ({
+  ui.Image original,
+  Map<LayerImage, ui.Image> pictures,
+  Future<void> Function(ui.Image)? afterStep,
+});
 
 /// Runs a [Genome] over an image on the GPU.
 class Renderer {
   final Map<String, Future<ui.FragmentProgram>> _programs = {};
-  late ui.FragmentProgram _compose, _smallBlur;
+  late ui.FragmentProgram _blender, _smallBlur;
   double _flip = 0;
   Future<void>? _ready;
 
@@ -20,7 +28,7 @@ class Renderer {
   /// samples it. Rather than guess by platform, draw a white-over-black image
   /// through a shader once and see which way up it comes out.
   Future<void> init() => _ready ??= () async {
-        _compose = await _program('shaders/compose.frag');
+        _blender = await _program('shaders/compose.frag');
         _smallBlur = await _program('shaders/blur.frag');
         final rec = ui.PictureRecorder();
         final c = ui.Canvas(rec);
@@ -35,10 +43,14 @@ class Renderer {
         out.dispose();
       }();
 
-  /// Loads every shader [g] needs. After this, [render] does no waiting.
+  /// Loads every shader [g] needs. After this, only flattened layers still
+  /// take time to read.
   Future<void> prepare(Genome g) async {
     await init();
-    await Future.wait([for (final x in g.active) _program(_path(x))]);
+    await Future.wait([
+      for (final x in g.deepActive)
+        if (x.group == null && x.image == null) _program(_path(x)),
+    ]);
   }
 
   /// Renders [g] over [base] at the size of [base]. The caller owns the result.
@@ -49,7 +61,7 @@ class Renderer {
   /// Like [render], but finishes each step before starting the next so that a
   /// full-size export doesn't hold every step in GPU memory at once.
   Future<ui.Image> renderForExport(Genome g, ui.Image base, void Function(double) onProgress) {
-    final steps = g.active.length;
+    final steps = g.deepActive.length;
     var done = 0;
     return _render(g, base, base, afterStep: (image) async {
       // Reading one pixel back makes the GPU finish.
@@ -63,16 +75,46 @@ class Renderer {
   Future<ui.Image> _render(Genome g, ui.Image base, ui.Image original,
       {Future<void> Function(ui.Image)? afterStep}) async {
     // The caller may dispose its images while the shaders load.
-    var img = base.clone();
-    final untouched = original.clone();
+    final input = base.clone(), untouched = original.clone();
+    final pictures = <LayerImage, ui.Image>{};
+    try {
+      await prepare(g);
+      for (final layer in {for (final x in g.deepActive) ?x.image}) {
+        pictures[layer] = await layer.open(math.max(base.width, base.height));
+      }
+      return await _paint(g, input, (original: untouched, pictures: pictures, afterStep: afterStep));
+    } finally {
+      input.dispose();
+      untouched.dispose();
+      for (final p in pictures.values) {
+        p.dispose();
+      }
+    }
+  }
+
+  /// Draws [g] starting from [input], which stays the caller's. With [fills],
+  /// that is a layer being made, which generators fill instead of keeping its
+  /// shape.
+  Future<ui.Image> _paint(Genome g, ui.Image input, _Job job, {bool fills = false}) async {
+    ui.Image nothing() => _plain(input.width, input.height, const ui.Color(0x00000000));
+    fills = switch (g.start) {
+      Start.below => fills,
+      Start.picture => false,
+      Start.empty || Start.layer => true,
+    };
+    var img = switch (g.start) {
+      Start.below || Start.layer => input.clone(),
+      Start.picture => job.original.clone(),
+      Start.empty => nothing(),
+    };
     // The layers behind the picture, until something merges them into it.
     ui.Image? back;
     try {
-      await prepare(g);
-      Future<ui.Image> step(Gene gene, ui.Image input, {bool isBehind = false}) async {
-        final next = _apply(await _program(_path(gene)), gene, input, untouched, isBehind: isBehind);
-        input.dispose();
-        await afterStep?.call(next);
+      Future<ui.Image> step(Gene gene, ui.Image under, bool fills) async {
+        final top = await _top(gene, under, job, fills);
+        final next = _compose(gene, under, top);
+        under.dispose();
+        await job.afterStep?.call(next);
         return next;
       }
 
@@ -85,11 +127,11 @@ class Renderer {
       }
 
       for (final gene in g.activeBehind) {
-        back = await step(gene, back ?? _plain(img.width, img.height, const ui.Color(0x00000000)), isBehind: true);
+        back = await step(gene, back ?? nothing(), true);
       }
       for (final gene in g.activeInFront) {
         if (gene.includesBehind && back != null) merge();
-        img = await step(gene, img);
+        img = await step(gene, img, fills);
       }
       if (back != null) merge();
       return img;
@@ -97,8 +139,6 @@ class Renderer {
       img.dispose();
       back?.dispose();
       rethrow;
-    } finally {
-      untouched.dispose();
     }
   }
 
@@ -116,13 +156,17 @@ class Renderer {
     return _toImage(rec, back.width, back.height);
   }
 
-  ui.Image _apply(ui.FragmentProgram fx, Gene g, ui.Image input, ui.Image original, {required bool isBehind}) {
-    final spec = g.spec;
-    // What a generator draws is as see-through as its input. Behind the picture
-    // there is no input yet, and it fills the canvas.
-    var img = isBehind && spec.isGenerator
+  /// What [g] makes of [input], before blending over it.
+  Future<ui.Image> _top(Gene g, ui.Image input, _Job job, bool fills) async {
+    final from = g.fromOriginal ? job.original : input;
+    if (g.group case final group?) return _paint(group, from, job, fills: fills);
+    if (g.image case final layer?) return _cover(job.pictures[layer]!, input.width, input.height);
+    final spec = g.spec, fx = await _program(_path(g));
+    // What a generator draws is as see-through as its input. In a layer of its
+    // own there is no input yet, and it fills the canvas.
+    var img = fills && spec.isGenerator
         ? _plain(input.width, input.height, const ui.Color(0xFFFFFFFF))
-        : (g.fromOriginal ? original : input).clone();
+        : from.clone();
     for (var pass = 0; pass < spec.passes; pass++) {
       ui.Image? blurred;
       if (spec.blurParam case final p?) {
@@ -133,19 +177,22 @@ class Renderer {
       blurred?.dispose();
       img = next;
     }
-    final needsCompose =
-        g.opacity < 1 || g.blend.index != 0 || g.mask.index != 0 || g.affects.index != 0;
-    if (!needsCompose) return img;
+    return img;
+  }
 
-    final s = _compose.fragmentShader();
+  /// Lays [top] over [input] the way [g] says. Disposes [top] unless that is
+  /// the result.
+  ui.Image _compose(Gene g, ui.Image input, ui.Image top) {
+    if (g.isPlain && !g.isLayer) return top;
+    final s = _blender.fragmentShader();
     _set4(s, 'uRes', input.width.toDouble(), input.height.toDouble(), _flip, g.seed);
     _set4(s, 'uA', g.opacity, g.blend.index.toDouble(), g.mask.index.toDouble(), g.maskInvert ? 1 : 0);
     _set4(s, 'uB', g.maskPosition, g.maskSoftness, g.maskScale, g.maskAngle * math.pi / 180);
-    _set4(s, 'uC', g.affects.index.toDouble(), 0, 0, 0);
+    _set4(s, 'uC', g.affects.index.toDouble(), g.isLayer ? 1 : 0, 0, 0);
     s.setImageSampler(0, input, filterQuality: ui.FilterQuality.low);
-    s.setImageSampler(1, img, filterQuality: ui.FilterQuality.low);
+    s.setImageSampler(1, top, filterQuality: ui.FilterQuality.low);
     final out = _draw(s, input.width, input.height);
-    img.dispose();
+    top.dispose();
     return out;
   }
 
@@ -213,6 +260,20 @@ class Renderer {
     c.drawImage(src, ui.Offset.zero, ui.Paint());
     c.restore();
     return _toImage(rec, src.width, src.height);
+  }
+
+  /// Fills [w] by [h] with the middle of [src]. They only differ in shape once
+  /// the canvas has changed since the layer was flattened.
+  static ui.Image _cover(ui.Image src, int w, int h) {
+    final k = math.max(w / src.width, h / src.height);
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec).drawImageRect(
+      src,
+      ui.Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()),
+      ui.Rect.fromCenter(center: ui.Offset(w / 2, h / 2), width: src.width * k, height: src.height * k),
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+    return _toImage(rec, w, h);
   }
 
   /// Scales [src] to [w] by [h]. The caller owns the result.

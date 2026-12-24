@@ -34,3 +34,5 @@ Future<String?> savePicture(Uint8List bytes, String name, {required bool jpeg}) 
 /// with the sample each time. Recipes are still kept.
 Future<void> saveSource(Uint8List bytes) async {}
 Future<Uint8List?> loadSource() async => null;
+Future<void> saveLayers(Map<String, Uint8List> layers) async {}
+Future<Map<String, Uint8List>> loadLayers() async => {};

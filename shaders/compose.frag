@@ -2,7 +2,8 @@
 #include "fx/lib.glsl"
 // Blends a filter's result over its input: uA = opacity, blend mode, mask
 // kind, mask invert. uB = mask position, softness, scale, angle. uC.x = which
-// part of the picture to affect.
+// part of the picture to affect, and 1 to lay the result over the input as a
+// layer of its own instead of replacing it.
 // Keep the mode and mask numbers in step with lib/engine/blend.dart.
 uniform sampler2D uTop;
 
@@ -164,6 +165,11 @@ vec4 fx(vec2 uv) {
     v = sat3(v);
   }
   v = mix(b.rgb, v, a.a);
+  if (uC.y > 0.5) {
+    k *= b.a;
+    float w2 = a.a * (1.0 - k), all = k + w2;
+    return vec4((a.rgb * w2 + v * k) / max(all, 0.001), all);
+  }
   float o = mix(a.a, b.a, k);
   return vec4(mix(a.rgb * a.a, v * b.a, k) / max(o, 0.001), o);
 }
