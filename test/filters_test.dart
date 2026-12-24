@@ -9,6 +9,8 @@ import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/engine/renderer.dart';
 import 'package:mutagen/engine/sample.dart';
 
+import 'fingerprint.dart';
+
 /// Set SHEET_DIR to also write each result as raw RGBA, to look at.
 final sheetDir = Platform.environment['SHEET_DIR'];
 

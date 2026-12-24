@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-/// A painted lake at sunset, so there is something to evolve on first launch.
+/// A painted lake at sunset, so there is something to work on on first launch.
 Future<ui.Image> paintSample(int w, int h) async {
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec);

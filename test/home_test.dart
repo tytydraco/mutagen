@@ -2,87 +2,185 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/filters.g.dart';
 import 'package:mutagen/session.dart';
-import 'package:mutagen/ui/explore_page.dart';
+import 'package:mutagen/ui/editor_page.dart';
+import 'package:mutagen/ui/filter_page.dart';
 import 'package:mutagen/ui/theme.dart';
+import 'package:mutagen/ui/zoom_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+late Session s;
+
+/// GPU work needs real time, and previews wait for frames.
+Future<void> settle(WidgetTester tester, [int turns = 25]) async {
+  for (var i = 0; i < turns; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+}
+
+Future<void> open(WidgetTester tester) async {
+  tester.view
+    ..physicalSize = const Size(412, 860)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({});
+  s = Session();
+  await tester.runAsync(() => s.openBlank(900, 1200));
+  await tester.pumpWidget(MaterialApp(theme: appTheme(), home: EditorPage(session: s)));
+  await settle(tester);
+}
+
+Future<void> close(WidgetTester tester) async {
+  expect(tester.takeException(), isNull);
+  await tester.pumpWidget(const SizedBox());
+  s.dispose();
+  await settle(tester, 3);
+}
+
+Finder strip(String name) => find.textContaining(RegExp('^\\d+  $name\$'));
+
 void main() {
-  testWidgets('the list fills the screen, and the carousel loops', (tester) async {
-    tester.view
-      ..physicalSize = const Size(412, 860)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({});
-    final s = Session(rng: Random(5));
-    // GPU work needs real time, and previews wait for frames.
-    Future<void> settle([int turns = 25]) async {
-      for (var i = 0; i < turns; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-        await tester.pump(const Duration(milliseconds: 40));
-      }
+  final all = 'All ${allFilters.length} filters';
+
+  testWidgets('try a filter, set it, add it, change it, move it and remove it', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip('Search filters'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'swirl tiles');
+    await settle(tester);
+    await tester.tap(find.text('Swirl tiles').last);
+    await settle(tester);
+    expect(find.byType(FilterPage), findsOneWidget);
+    final before = s.genome;
+    await tester.tap(find.text('Randomize'));
+    await tester.tap(find.text('Blend'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Normal'));
+    await settle(tester);
+    await tester.tap(find.text('Multiply'));
+    await settle(tester);
+    expect(s.genome, same(before), reason: 'nothing changes until it is added');
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(s.genome.genes.single.blend, BlendKind.multiply);
+    expect(s.genome.genes.single.values, isNot([for (final p in s.genome.genes.single.spec.params) p.def]));
+
+    await tester.tap(find.byTooltip('Close search'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Back to the picture'));
+    await settle(tester);
+    final other = allFilters.first;
+    await tester.tap(find.text(other.name));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Cancel'));
+    await settle(tester);
+    expect(s.genome.genes.length, 1);
+    await tester.tap(find.text(other.name));
+    await settle(tester);
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(s.genome.genes.length, 2);
+
+    // Hold and drag the first filter past the second.
+    final hold = await tester.startGesture(tester.getCenter(strip('Swirl tiles')));
+    await tester.pump(const Duration(milliseconds: 700));
+    for (var i = 0; i < 10; i++) {
+      await hold.moveBy(const Offset(20, 0));
+      await tester.pump(const Duration(milliseconds: 20));
     }
+    await hold.up();
+    await settle(tester);
+    expect(s.genome.genes.last.spec.name, 'Swirl tiles');
 
-    await tester.runAsync(() async => s.openBlank(900, 1200).ignore());
-    await settle(5);
-    await tester.pumpWidget(MaterialApp(theme: appTheme(), home: ExplorePage(session: s)));
-    await tester.tap(find.text('All ${allFilters.length}'));
-    await settle();
-    expect(s.view, HomeView.grid);
+    await tester.tap(strip('Swirl tiles'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Remove'));
+    await settle(tester);
+    expect(s.genome.genes.single.filterId, other.id);
+    await tester.tap(find.byTooltip('Undo: Remove Swirl tiles'));
+    await settle(tester, 5);
+    expect(s.genome.genes.length, 2);
+    await close(tester);
+  });
+
+  testWidgets('pinch zooms, one finger scrolls, and a tap fills the screen', (tester) async {
+    await open(tester);
+    final view = find.byType(ZoomView);
+    final home = tester.getCenter(view);
+    double tabs() => tester.getTopLeft(find.text('Carousel')).dy;
+    final low = tabs();
+
+    // Straight up and down, which the page would otherwise take as a scroll.
+    final a = await tester.startGesture(home - const Offset(0, 20), pointer: 7);
+    final b = await tester.startGesture(home + const Offset(0, 20), pointer: 8);
+    for (var i = 0; i < 10; i++) {
+      await a.moveBy(const Offset(0, -6));
+      await b.moveBy(const Offset(0, 6));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await a.up();
+    await b.up();
+    await settle(tester, 5);
+    expect(find.textContaining('%, show all'), findsOneWidget);
+    expect(tabs(), low);
+    // Zoomed in, one finger looks around instead of scrolling.
+    await tester.drag(view, const Offset(0, -80));
+    await settle(tester, 5);
+    expect(tabs(), low);
+    await tester.tap(find.textContaining('%, show all'));
+    await settle(tester, 5);
+    expect(find.textContaining('%, show all'), findsNothing);
+    await tester.drag(view, const Offset(0, -80));
+    await settle(tester, 5);
+    expect(tabs(), lessThan(low - 40));
+
+    await tester.tapAt(tester.getCenter(view) + const Offset(0, 20));
+    await settle(tester);
+    expect(tester.getSize(find.byType(ZoomView).last).height, greaterThan(800));
+    await tester.tapAt(const Offset(200, 500));
+    await settle(tester);
+    expect(tester.getSize(find.byType(ZoomView).last).height, lessThan(400));
+    await close(tester);
+  });
+
+  testWidgets('the list fills the screen, and the carousel loops', (tester) async {
+    await open(tester);
     final first = find.text(allFilters.first.name);
-    double tabs() => tester.getTopLeft(find.text('Mutations')).dy;
+    double tabs() => tester.getTopLeft(find.text('Carousel')).dy;
     expect(tabs(), greaterThan(300));
-    expect(tester.getTopLeft(first).dy, greaterThan(tabs()));
-
-    // Scrolling the list first moves the picture away, then the list.
     await tester.drag(first, const Offset(0, -900));
-    await settle();
+    await settle(tester);
     expect(tabs(), lessThan(40));
-    expect(find.text('Mutagen'), findsNothing);
     expect(first, findsNothing);
     await tester.tap(find.byTooltip('Back to the picture'));
-    await settle();
+    await settle(tester);
     expect(tabs(), greaterThan(300));
 
-    // Search makes room for its results.
-    await tester.tap(find.byTooltip('Search filters'));
-    await settle();
-    expect(tabs(), lessThan(40));
-    await tester.tap(find.byTooltip('Close search'));
-    await settle(5);
-
     await tester.tap(find.text('Carousel'));
-    await settle();
+    await settle(tester);
     final count = allFilters.length;
     expect(find.textContaining(', 1 of $count'), findsOneWidget);
     await tester.drag(find.byType(PageView), const Offset(200, 0));
-    await settle();
+    await settle(tester);
     expect(find.textContaining(', $count of $count'), findsOneWidget, reason: 'before the first is the last');
-    expect(find.text(allFilters.last.name), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(-200, 0));
-    await settle();
-    expect(find.textContaining(', 1 of $count'), findsOneWidget);
     // A hard swipe passes several, and still stops on one.
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 4000);
-    await settle(60);
+    await settle(tester, 60);
     final page = tester.widget<PageView>(find.byType(PageView)).controller!.page!;
     expect(page, closeTo(page.roundToDouble(), 0.01));
-    expect((page.round() - 1) % count, greaterThan(1));
+    expect(max(1, page.round() % count), inInclusiveRange(2, 60));
 
-    await tester.tap(find.text('Use'));
-    await settle();
-    expect(s.current.genome.genes.single.filterId, allFilters[page.round() % count].id);
-    expect(s.variations, isEmpty, reason: 'not drawn until they are looked at');
-    await tester.tap(find.byTooltip('Back a generation'));
-    await settle();
-    expect(s.current.genome.genes, isEmpty);
-    await tester.tap(find.text('Mutations'));
-    await settle(5);
-    expect(s.variations, isNotEmpty);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    s.dispose();
-    await settle(3);
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(s.genome.genes.single.filterId, allFilters[page.round() % count].id);
+    await tester.tap(find.byTooltip('Undo: ${s.genome.genes.single.spec.name}'));
+    await settle(tester);
+    expect(s.genome.genes, isEmpty);
+    await tester.tap(find.text(all));
+    await settle(tester, 5);
+    await close(tester);
   });
 }

@@ -59,7 +59,7 @@ class PreviewGrid<T> extends StatelessWidget {
           sliver: SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 150,
-              mainAxisExtent: group.first.label.isEmpty ? 120 : 158,
+              mainAxisExtent: 158,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
             ),
@@ -93,8 +93,7 @@ class PreviewGrid<T> extends StatelessWidget {
                   renderer: renderer, genome: item.genome, base: base, original: original, queued: true),
             ),
           ),
-          if (item.label.isNotEmpty)
-            SizedBox(
+          SizedBox(
               height: 38,
               child: Center(
                 child: Text(item.label,
@@ -111,57 +110,33 @@ class PreviewGrid<T> extends StatelessWidget {
 }
 
 /// A full page of previews. Pops with the chosen value.
-class PreviewPage<T> extends StatefulWidget {
+class PreviewPage<T> extends StatelessWidget {
   const PreviewPage({
     super.key,
     required this.title,
     required this.renderer,
     required this.base,
     required this.original,
-    required this.make,
+    required this.items,
     this.isSelected,
-    this.canShuffle = false,
   });
 
   final String title;
   final Renderer renderer;
   final ui.Image base, original;
-
-  /// Builds the choices: once, and again on each shuffle.
-  final List<PreviewItem<T>> Function() make;
+  final List<PreviewItem<T>> items;
   final bool Function(T)? isSelected;
-  final bool canShuffle;
-
-  @override
-  State<PreviewPage<T>> createState() => _PreviewPageState<T>();
-}
-
-class _PreviewPageState<T> extends State<PreviewPage<T>> {
-  late List<PreviewItem<T>> _items = widget.make();
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(widget.title, overflow: TextOverflow.ellipsis),
-          actions: [
-            if (widget.canShuffle)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: FilledButton.tonalIcon(
-                  onPressed: () => setState(() => _items = widget.make()),
-                  icon: const Icon(Icons.casino_outlined, size: 20),
-                  label: const Text('Show others'),
-                ),
-              ),
-          ],
-        ),
+        appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
         body: SafeArea(
           child: PreviewGrid<T>(
-            renderer: widget.renderer,
-            base: widget.base,
-            original: widget.original,
-            items: _items,
-            isSelected: widget.isSelected,
+            renderer: renderer,
+            base: base,
+            original: original,
+            items: items,
+            isSelected: isSelected,
             onPick: (v) => Navigator.pop(context, v),
           ),
         ),

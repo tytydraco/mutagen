@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'filters.g.dart';
 
-/// How a parameter is stored, shown and mutated.
+/// How a parameter is stored, shown and randomized.
 ///
 /// [deg] is shown in degrees and sent to the shader in radians. [hue] is 0..1
 /// around the color wheel. [log] spreads small values across the slider.

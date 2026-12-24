@@ -1,10 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../engine/blend.dart';
-import '../engine/filters.g.dart';
 import '../session.dart';
 import 'color_field.dart';
-import 'theme.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.session});
@@ -12,19 +9,6 @@ class SettingsPage extends StatelessWidget {
   final Session session;
 
   Widget _padded(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child);
-
-  Widget _chips(List<String> all, Set<String> on, void Function(Set<String>) set) => _padded(Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          for (final c in all)
-            FilterChip(
-              label: Text(c),
-              selected: on.contains(c),
-              onSelected: (v) => session.change(() => set(v ? {...on, c} : ({...on}..remove(c)))),
-            ),
-        ],
-      ));
 
   Widget _segments<T>(List<(T, String)> all, T now, ValueChanged<T> set) => _padded(Align(
         alignment: Alignment.centerLeft,
@@ -48,29 +32,6 @@ class SettingsPage extends StatelessWidget {
                 builder: (context, _) {
                   final s = session;
                   return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-                    SectionTitle('Filters mutation can use',
-                        help: s.categories.isEmpty
-                            ? 'With none chosen, mutation only adjusts the filters already in use.'
-                            : null),
-                    _chips(filterCategories, s.categories, (v) => s.categories = v),
-                    SectionTitle('Blend modes mutation can use',
-                        help: s.blendGroups.isEmpty ? 'With none chosen, new filters use Normal.' : null),
-                    _chips(BlendKind.groups, s.blendGroups, (v) => s.blendGroups = v),
-                    const SizedBox(height: 8),
-                    SwitchListTile(
-                      title: const Text('Let mutation limit where filters show', style: TextStyle(fontSize: 15)),
-                      subtitle: const Text('Shapes, patterns, or only some of the color',
-                          style: TextStyle(fontSize: 13, color: inkSoft)),
-                      value: s.useMasks,
-                      onChanged: (v) => s.change(() => s.useMasks = v),
-                    ),
-                    const SectionTitle('Most filters in a mutation',
-                        help: 'Lower keeps results cleaner. You can always add more yourself.'),
-                    _segments([for (final n in {3, 5, 10, 16, s.filterLimit}.toList()..sort()) (n, '$n')],
-                        s.filterLimit, (v) => s.change(() => s.filterLimit = v)),
-                    const SectionTitle('Variations at a time'),
-                    _segments([for (final n in {6, 9, 12, 20, s.batchSize}.toList()..sort()) (n, '$n')],
-                        s.batchSize, s.setBatchSize),
                     const SectionTitle('Guide lines', help: 'Shown over the picture, never saved into it.'),
                     _segments([for (final g in Guides.values) (g, g.label)], s.guides,
                         (v) => s.change(() => s.guides = v)),

@@ -3,42 +3,37 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'engine/blend.dart';
 import 'engine/canvas.dart';
-import 'engine/filters.g.dart';
 import 'engine/genome.dart';
-import 'engine/mutate.dart';
 import 'engine/renderer.dart';
 import 'engine/sample.dart';
 import 'platform/platform.dart' as platform;
 
-/// One step in the family tree.
-class Node {
-  Node(this.id, this.parent, this.genome, this.label);
+/// An opened, blank or flattened picture, before any canvas or filter.
+class Picture {
+  const Picture(this.file, {this.longSide = Session.maxLongSide, this.isBlank = false});
 
-  final int id;
-  final int? parent;
-  final Genome genome;
-  final String label;
+  /// As a PNG, JPEG or the like, which is much smaller than the pixels.
+  final Uint8List file;
+
+  /// The most pixels to read along its longer side.
+  final int longSide;
+  final bool isBlank;
 }
 
-class Variation {
-  Variation(this.genome, this.label);
+/// One point in the history. Together its parts give the whole result.
+class Edit {
+  const Edit(this.picture, this.canvas, this.genome, this.label);
 
+  final Picture picture;
+  final CanvasSpec canvas;
   final Genome genome;
+
+  /// What was done to get here.
   final String label;
-  ui.Image? image;
-}
-
-class Recipe {
-  Recipe(this.name, this.genome);
-
-  String name;
-  final Genome genome;
 }
 
 /// How big to draw the picture while working. Saving is always full size.
@@ -52,8 +47,8 @@ enum PreviewQuality {
   final int size;
 }
 
-/// What home shows for choosing the next step.
-enum HomeView { mutations, carousel, grid }
+/// How the list of filters is laid out.
+enum FilterView { carousel, grid }
 
 /// Lines over the picture to compose by. Never saved into it.
 enum Guides {
@@ -67,48 +62,25 @@ enum Guides {
   final String label;
 }
 
-/// What a flatten replaced, so that it can be undone.
-typedef _Before = ({Uint8List file, bool blank, CanvasSpec canvas, Map<int, Node> nodes, int currentId, int nextId});
-
-/// Everything the app remembers: the picture, its family tree, the current
-/// batch of variations, and saved recipes.
+/// Everything the app remembers: the picture, what has been done to it, and
+/// the settings.
 class Session extends ChangeNotifier {
-  Session({math.Random? rng}) : _rng = rng ?? math.Random();
-
   static const maxLongSide = 4096;
-  static const _thumbSize = 420, _miniSize = 170, _maxNodes = 300;
+  static const _thumbSize = 420, _maxEdits = 200, _maxPictures = 6;
 
-  final math.Random _rng;
   final Renderer renderer = Renderer();
 
   /// The picture as it was opened, and that picture laid on the canvas.
   ui.Image? _photo, _source;
-  ui.Image? _work, _thumb, _mini;
-  CanvasSpec? _canvas;
+  ui.Image? _work, _thumb;
 
-  /// The opened picture as a file, much smaller than the decoded [_photo].
-  Uint8List? _file;
+  List<Edit> _edits = [];
+  int _at = 0;
 
-  /// Flattens to undo, newest last. Forgotten when the app closes.
-  final List<_Before> _flattened = [];
-  bool blankCanvas = false;
-  String? error;
+  /// Counts moves through the history, so that a slow one can be overtaken.
+  int _move = 0;
 
-  final Map<int, Node> nodes = {};
-  int _nextId = 0;
-  int currentId = 0;
-  List<Variation> variations = [];
-  List<Recipe> recipes = [];
-
-  double wildness = 0.45;
-  int batchSize = 9;
-
-  HomeView view = HomeView.mutations;
-  Set<String> categories = {...filterCategories};
-
-  Set<String> blendGroups = {...BlendKind.groups};
-  int filterLimit = maxGenes;
-  bool useMasks = true;
+  FilterView view = FilterView.grid;
   PreviewQuality quality = PreviewQuality.normal;
   Guides guides = Guides.none;
   bool saveAsJpeg = false;
@@ -116,66 +88,48 @@ class Session extends ChangeNotifier {
   double saveScale = 1;
 
   SharedPreferences? _prefs;
-  int _batch = 0;
 
   bool get isReady => _work != null;
 
-  /// The picture before any filters, at three sizes.
+  /// The picture before any filters, at two sizes.
   ui.Image get work => _work!;
   ui.Image get thumb => _thumb!;
-  ui.Image get mini => _mini!;
   double get aspect => work.width / work.height;
   ui.Image get photo => _photo!;
-  CanvasSpec get canvas => _canvas!;
+  CanvasSpec get canvas => current.canvas;
+  Genome get genome => current.genome;
 
   /// The size the picture is saved at.
   CanvasSpec get exportCanvas => canvas.scaled(saveScale);
-  Node get current => nodes[currentId]!;
-
-  /// From the original to the current picture.
-  List<Node> get lineage {
-    final out = <Node>[];
-    for (Node? n = current; n != null; n = nodes[n.parent]) {
-      out.add(n);
-    }
-    return out.reversed.toList();
-  }
+  Edit get current => _edits[_at];
 
   // Startup and saving.
 
   Future<void> start() async {
     _prefs = await SharedPreferences.getInstance();
-    recipes = _read('recipes', (j) => [
-          for (final r in j as List)
-            Recipe(r['name'] as String, Genome.fromJson(r['genome'] as List)),
-        ]) ?? [];
     // Settings lived with the picture before version 1.2.
     if (_read('settings', (j) => _restoreSettings(j)) == null) _read('session', _restoreSettings);
     final bytes = await platform.loadSource();
-    ui.Image? image;
     if (bytes != null) {
       try {
-        image = await _decode(bytes);
+        final photo = await _decode(bytes, maxLongSide);
+        _photo = photo;
+        _read('session', (j) => _restoreEdits(j, bytes));
+        if (_edits.isEmpty) _edits = [Edit(Picture(bytes), CanvasSpec.of(photo), Genome(), 'Open picture')];
       } catch (_) {
         // The saved picture is unreadable; start again with the sample.
       }
     }
-    if (image != null) {
-      _file = bytes;
-      final photo = image;
-      CanvasSpec? canvas;
-      _read('session', (j) => canvas = CanvasSpec.fromJson(j['canvas']));
-      _setPhoto(photo, canvas);
-      _read('session', _restoreTree);
-    } else {
+    if (_edits.isEmpty) {
       final sample = await paintSample(1536, 2048);
-      _setPhoto(sample);
-      final png = await sample.toByteData(format: ui.ImageByteFormat.png);
-      await _keepFile(Uint8List.sublistView(png!));
+      final file = await _png(sample);
+      _photo?.dispose();
+      _photo = sample;
+      _edits = [Edit(Picture(file), CanvasSpec.of(sample), Genome(), 'Open picture')];
+      await platform.saveSource(file);
     }
-    if (nodes.isEmpty) _resetTree();
+    _drawCanvas();
     notifyListeners();
-    await _refill();
   }
 
   T? _read<T>(String key, T Function(dynamic) parse) {
@@ -188,34 +142,33 @@ class Session extends ChangeNotifier {
     }
   }
 
-  void _restoreTree(dynamic j) {
-    final restored = <int, Node>{};
-    for (final n in j['nodes'] as List) {
-      restored[n['id'] as int] = Node(
-          n['id'] as int, n['parent'] as int?, Genome.fromJson(n['genome'] as List), n['label'] as String);
+  void _restoreEdits(dynamic j, Uint8List file) {
+    final picture = Picture(file, isBlank: j['blank'] == true);
+    if (j['nodes'] case final List nodes) {
+      // Before version 2 the history was a tree. Keep the branch in use.
+      final byId = {for (final n in nodes) n['id'] as int: n};
+      final canvas = CanvasSpec.fromJson(j['canvas']) ?? CanvasSpec.of(photo);
+      final line = <Edit>[];
+      for (dynamic n = byId[j['current']]; n != null; n = byId[n['parent']]) {
+        line.add(Edit(picture, canvas, Genome.fromJson(n['genome'] as List), n['label'] as String));
+      }
+      _edits = line.reversed.toList();
+      _at = math.max(0, _edits.length - 1);
+      return;
     }
-    final id = j['current'] as int;
-    if (!restored.containsKey(id)) return;
-    nodes.addAll(restored);
-    currentId = id;
-    _nextId = restored.keys.reduce(math.max) + 1;
-    blankCanvas = j['blank'] == true;
+    final edits = [
+      for (final e in j['edits'] as List)
+        Edit(picture, CanvasSpec.fromJson(e['canvas']) ?? CanvasSpec.of(photo),
+            Genome.fromJson(e['genome'] as List), e['label'] as String),
+    ];
+    final at = j['at'] as int;
+    if (at < 0 || at >= edits.length) return;
+    _edits = edits;
+    _at = at;
   }
 
   bool _restoreSettings(dynamic j) {
-    wildness = (j['wildness'] as num? ?? wildness).toDouble().clamp(0, 1);
-    batchSize = (j['batch'] as int? ?? batchSize).clamp(1, 40);
-    // Before version 1.4 there was only the grid, saved as 'browsing'.
-    view = HomeView.values.asNameMap()[j['view']] ??
-        (j['browsing'] == true ? HomeView.grid : HomeView.mutations);
-    if (j['categories'] case final List c) {
-      categories = c.cast<String>().toSet().intersection({...filterCategories});
-    }
-    if (j['blends'] case final List b) {
-      blendGroups = b.cast<String>().toSet().intersection({...BlendKind.groups});
-    }
-    filterLimit = (j['limit'] as int? ?? filterLimit).clamp(1, maxGenesByHand);
-    useMasks = j['masks'] != false;
+    view = FilterView.values.asNameMap()[j['view']] ?? view;
     quality = PreviewQuality.values.asNameMap()[j['quality']] ?? quality;
     guides = Guides.values.asNameMap()[j['guides']] ?? guides;
     saveAsJpeg = j['jpeg'] == true;
@@ -225,23 +178,27 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    await _prefs?.setString('session', jsonEncode({
-      'nodes': [
-        for (final n in nodes.values)
-          {'id': n.id, 'parent': n.parent, 'label': n.label, 'genome': n.genome.toJson()},
-      ],
-      'current': currentId,
-      'blank': blankCanvas,
-      'canvas': _canvas?.toJson(),
-    }));
+    if (_edits.isNotEmpty) {
+      // Only the current picture is kept as a file, so only its edits are too.
+      bool same(Edit e) => identical(e.picture, current.picture);
+      var from = _at, to = _at + 1;
+      while (from > 0 && same(_edits[from - 1])) {
+        from--;
+      }
+      while (to < _edits.length && same(_edits[to])) {
+        to++;
+      }
+      await _prefs?.setString('session', jsonEncode({
+        'blank': current.picture.isBlank,
+        'at': _at - from,
+        'edits': [
+          for (final e in _edits.sublist(from, to))
+            {'label': e.label, 'canvas': e.canvas.toJson(), 'genome': e.genome.toJson()},
+        ],
+      }));
+    }
     await _prefs?.setString('settings', jsonEncode({
-      'wildness': wildness,
-      'batch': batchSize,
       'view': view.name,
-      'categories': categories.toList(),
-      'blends': blendGroups.toList(),
-      'limit': filterLimit,
-      'masks': useMasks,
       'quality': quality.name,
       'guides': guides.name,
       'jpeg': saveAsJpeg,
@@ -252,7 +209,7 @@ class Session extends ChangeNotifier {
 
   // Pictures.
 
-  Future<ui.Image> _decode(Uint8List bytes, [int longSide = maxLongSide]) async {
+  Future<ui.Image> _decode(Uint8List bytes, int longSide) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
       final k = math.min(1.0, longSide / math.max(w, h));
@@ -263,135 +220,117 @@ class Session extends ChangeNotifier {
     return frame.image;
   }
 
-  void _setPhoto(ui.Image photo, [CanvasSpec? canvas]) {
-    _photo?.dispose();
-    _photo = photo;
-    _canvas = canvas ?? CanvasSpec.of(photo);
-    _drawCanvas();
-  }
+  static Future<Uint8List> _png(ui.Image image) async =>
+      Uint8List.sublistView((await image.toByteData(format: ui.ImageByteFormat.png))!);
 
   void _drawCanvas() {
-    for (final old in [_source, _work, _thumb, _mini]) {
+    for (final old in [_source, _work, _thumb]) {
       old?.dispose();
     }
     final image = _source = canvas.draw(photo);
     _work = Renderer.fit(image, quality.size);
     _thumb = Renderer.fit(image, _thumbSize);
-    _mini = Renderer.fit(image, _miniSize);
-  }
-
-  Future<void> _keepFile(Uint8List file) {
-    _file = file;
-    return platform.saveSource(file);
-  }
-
-  void _resetTree() {
-    _clearVariations();
-    nodes.clear();
-    _nextId = 1;
-    currentId = 0;
-    nodes[0] = Node(0, null, Genome(), blankCanvas ? 'Blank' : 'Original');
   }
 
   /// Returns false when [bytes] isn't a picture this device can read.
   Future<bool> openImage(Uint8List bytes) async {
-    final ui.Image image;
+    final ui.Image photo;
     try {
-      image = await _decode(bytes);
+      photo = await _decode(bytes, maxLongSide);
     } catch (_) {
       return false;
     }
-    blankCanvas = false;
-    _flattened.clear();
-    _setPhoto(image);
-    _resetTree();
-    notifyListeners();
-    _save();
-    await _keepFile(bytes);
-    await _refill();
+    await _startWith(photo, Picture(bytes), CanvasSpec.of(photo), 'Open picture');
     return true;
   }
 
-  /// Starts from an empty canvas, which the first batch fills with patterns.
+  /// Starts from an empty canvas.
   Future<void> openBlank(int width, int height, [int color = 0xFF808080]) async {
     // One flat color needs no detail: the canvas stretches it to size.
     final k = 64 / math.max(width, height);
     final rec = ui.PictureRecorder();
     ui.Canvas(rec).drawColor(ui.Color(color), ui.BlendMode.src);
     final pic = rec.endRecording();
-    final image = await pic.toImage(math.max(1, (width * k).round()), math.max(1, (height * k).round()));
+    final photo = await pic.toImage(math.max(1, (width * k).round()), math.max(1, (height * k).round()));
     pic.dispose();
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    blankCanvas = true;
-    _flattened.clear();
-    _setPhoto(image,
-        CanvasSpec(width: width, height: height, fit: CanvasFit.stretch, background: color));
-    _resetTree();
-    notifyListeners();
-    _save();
-    await _keepFile(Uint8List.sublistView(png!));
-    await _refill();
+    await _startWith(photo, Picture(await _png(photo), isBlank: true),
+        CanvasSpec(width: width, height: height, fit: CanvasFit.stretch, background: color), 'New canvas');
   }
 
-  /// Lays the same photo out differently. Every filter stays.
-  Future<void> setCanvas(CanvasSpec spec) async {
-    _canvas = spec;
-    _drawCanvas();
-    notifyListeners();
-    _save();
-    await _refill();
-  }
+  bool get canFlatten => genome.active.isNotEmpty;
 
-  bool get canFlatten => current.genome.active.isNotEmpty;
-  bool get canUnflatten => _flattened.isNotEmpty;
-
-  /// Draws every filter into the picture, which then starts a new family tree.
+  /// Draws every filter into the picture, which then has none.
   Future<void> flatten(void Function(double) onProgress) async {
-    final result = await renderer.renderForExport(current.genome, _source!, onProgress);
-    final ByteData? png;
+    final result = await renderer.renderForExport(genome, _source!, onProgress);
+    final Uint8List file;
     try {
-      png = await result.toByteData(format: ui.ImageByteFormat.png);
+      file = await _png(result);
     } catch (_) {
       result.dispose();
       rethrow;
     }
-    if (_file case final file?) {
-      _flattened.add((
-        file: file,
-        blank: blankCanvas,
-        canvas: canvas,
-        nodes: {...nodes},
-        currentId: currentId,
-        nextId: _nextId,
-      ));
-      if (_flattened.length > 5) _flattened.removeAt(0);
-    }
-    blankCanvas = false;
-    _setPhoto(result);
-    _resetTree();
-    notifyListeners();
-    _save();
-    _refill();
-    await _keepFile(Uint8List.sublistView(png!));
+    await _startWith(result, Picture(file, longSide: maxCanvasSide), CanvasSpec.of(result), 'Flatten');
   }
 
-  /// Takes back the last [flatten], with its filters and family tree.
-  Future<void> unflatten() async {
-    if (_flattened.isEmpty) return;
-    final before = _flattened.removeLast();
-    final photo = await _decode(before.file, maxCanvasSide);
-    blankCanvas = before.blank;
-    _setPhoto(photo, before.canvas);
-    _clearVariations();
-    nodes
-      ..clear()
-      ..addAll(before.nodes);
-    currentId = before.currentId;
-    _nextId = before.nextId;
+  // History.
+
+  Future<void> _startWith(ui.Image photo, Picture picture, CanvasSpec canvas, String label) {
+    _add(Edit(picture, canvas, Genome(), label));
+    _photo?.dispose();
+    _photo = photo;
+    _show(redraw: true);
+    return platform.saveSource(picture.file);
+  }
+
+  void _add(Edit e) {
+    _move++;
+    _edits = [..._edits.take(_at + 1), e];
+    // Forget the oldest edits, and any pictures only they used.
+    var drop = math.max(0, _edits.length - _maxEdits);
+    while (_edits.skip(drop).map((e) => e.picture).toSet().length > _maxPictures) {
+      drop++;
+    }
+    _edits = _edits.sublist(drop);
+    _at = _edits.length - 1;
+  }
+
+  void _show({required bool redraw}) {
+    if (redraw) _drawCanvas();
     notifyListeners();
     _save();
-    _refill();
-    await _keepFile(before.file);
+  }
+
+  /// Changes the filters.
+  void apply(Genome g, String label) {
+    _add(Edit(current.picture, canvas, g, label));
+    _show(redraw: false);
+  }
+
+  /// Lays the same photo out differently. Every filter stays.
+  void setCanvas(CanvasSpec spec) {
+    _add(Edit(current.picture, spec, genome, 'Canvas'));
+    _show(redraw: true);
+  }
+
+  /// What undo and redo would take back or repeat, or null if there is nothing.
+  String? get undoLabel => _edits.isEmpty || _at == 0 ? null : current.label;
+  String? get redoLabel => _at + 1 < _edits.length ? _edits[_at + 1].label : null;
+
+  Future<void> undo() => _goTo(_at - 1);
+  Future<void> redo() => _goTo(_at + 1);
+
+  Future<void> _goTo(int to) async {
+    if (to < 0 || to >= _edits.length) return;
+    final from = current, next = _edits[to], move = ++_move;
+    if (!identical(from.picture, next.picture)) {
+      final photo = await _decode(next.picture.file, next.picture.longSide);
+      if (move != _move) return photo.dispose();
+      _photo?.dispose();
+      _photo = photo;
+      platform.saveSource(next.picture.file);
+    }
+    _at = to;
+    _show(redraw: !identical(from.canvas, next.canvas));
   }
 
   /// The finished picture as a PNG or JPEG file.
@@ -400,7 +339,7 @@ class Session extends ChangeNotifier {
     final base = spec.width == canvas.width ? _source!.clone() : spec.draw(photo);
     final ui.Image result;
     try {
-      result = await renderer.renderForExport(current.genome, base, onProgress);
+      result = await renderer.renderForExport(genome, base, onProgress);
     } finally {
       base.dispose();
     }
@@ -431,129 +370,6 @@ class Session extends ChangeNotifier {
         quality: quality);
   }
 
-  // Evolution.
-
-  void _clearVariations() {
-    _batch++;
-    for (final v in variations) {
-      v.image?.dispose();
-    }
-    variations = [];
-  }
-
-  /// Replaces the variations after the picture changed, or waits until they are
-  /// on screen: drawing them would slow the filter previews down.
-  Future<void> _refill() async {
-    if (view == HomeView.mutations) return mutate();
-    _clearVariations();
-    notifyListeners();
-  }
-
-  void show(HomeView v) {
-    change(() => view = v);
-    if (v == HomeView.mutations && variations.isEmpty) mutate();
-  }
-
-  /// Fills the grid with new variations of the current picture.
-  Future<void> mutate() => _fill((mutator, i) {
-        // Early tiles stay close to the parent and later ones roam.
-        final spread = 0.4 + 1.2 * i / math.max(1, batchSize - 1);
-        return mutator.mutate(current.genome, (wildness * spread).clamp(0.0, 1.0),
-            blankCanvas: blankCanvas);
-      });
-
-  /// Fills the grid with crosses between the current picture and [other].
-  Future<void> breedWith(Genome other) {
-    view = HomeView.mutations;
-    return _fill((mutator, i) => mutator.breed(current.genome, other));
-  }
-
-  Future<void> _fill(Mutant Function(Mutator, int) make) async {
-    if (!isReady) return;
-    _clearVariations();
-    final batch = _batch;
-    error = null;
-    final mutator = Mutator(_rng,
-        categories: categories, blendGroups: blendGroups, limit: filterLimit, masks: useMasks);
-    final count = batchSize;
-    variations = [for (var i = 0; i < count; i++) Variation(current.genome, '')];
-    notifyListeners();
-    try {
-      final parent = await renderer.render(current.genome, thumb);
-      final seen = [await Fingerprint.of(parent)];
-      parent.dispose();
-      for (var i = 0; i < count; i++) {
-        for (var attempt = 0;; attempt++) {
-          if (batch != _batch) return;
-          final m = make(mutator, i);
-          final img = await renderer.render(m.genome, thumb);
-          final f = await Fingerprint.of(img);
-          final dull = f.isNearlyBlank || seen.any((s) => s.distance(f) < 0.012);
-          if (batch != _batch) {
-            img.dispose();
-            return;
-          }
-          if (dull && attempt < 4) {
-            img.dispose();
-            continue;
-          }
-          seen.add(f);
-          variations = [...variations]..[i] = (Variation(m.genome, m.label)..image = img);
-          notifyListeners();
-          break;
-        }
-        // Let the screen draw between tiles so that touches stay responsive.
-        await SchedulerBinding.instance.endOfFrame;
-      }
-    } catch (e, st) {
-      if (batch != _batch) return;
-      error = 'Some variations could not be drawn on this device.';
-      debugPrint('$e\n$st');
-      notifyListeners();
-    }
-  }
-
-  void _addNode(Genome g, String label) {
-    if (nodes.length >= _maxNodes) _forgetOldest();
-    final n = Node(_nextId++, currentId, g, label);
-    nodes[n.id] = n;
-    currentId = n.id;
-  }
-
-  /// Drops the oldest picture that nothing descends from.
-  void _forgetOldest() {
-    final parents = {for (final n in nodes.values) n.parent};
-    final keep = {for (final n in lineage) n.id};
-    for (final id in nodes.keys.toList()..sort()) {
-      if (!parents.contains(id) && !keep.contains(id)) {
-        nodes.remove(id);
-        return;
-      }
-    }
-  }
-
-  Future<void> choose(Variation v) => adopt(v.genome, v.label);
-
-  Future<void> adopt(Genome g, String label) async {
-    _addNode(g, label);
-    notifyListeners();
-    _save();
-    await _refill();
-  }
-
-  Future<void> goTo(int id) async {
-    if (id == currentId || !nodes.containsKey(id)) return;
-    currentId = id;
-    notifyListeners();
-    _save();
-    await _refill();
-  }
-
-  void setWildness(double v) {
-    wildness = v;
-    notifyListeners();
-  }
-
   /// Applies a change to the settings above and remembers it.
   void change(VoidCallback set) {
     final before = quality;
@@ -563,38 +379,9 @@ class Session extends ChangeNotifier {
     _save();
   }
 
-  void setBatchSize(int n) {
-    change(() => batchSize = n);
-    _refill();
-  }
-
-  // Recipes.
-
-  void saveRecipe(String name, Genome g) {
-    recipes = [Recipe(name, g), ...recipes];
-    _saveRecipes();
-  }
-
-  void deleteRecipe(Recipe r) {
-    recipes = [...recipes]..remove(r);
-    _saveRecipes();
-  }
-
-  void restoreRecipe(int at, Recipe r) {
-    recipes = [...recipes]..insert(at.clamp(0, recipes.length), r);
-    _saveRecipes();
-  }
-
-  void _saveRecipes() {
-    notifyListeners();
-    _prefs?.setString('recipes',
-        jsonEncode([for (final r in recipes) {'name': r.name, 'genome': r.genome.toJson()}]));
-  }
-
   @override
   void dispose() {
-    _clearVariations();
-    for (final i in [_photo, _source, _work, _thumb, _mini]) {
+    for (final i in [_photo, _source, _work, _thumb]) {
       i?.dispose();
     }
     super.dispose();

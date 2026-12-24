@@ -22,20 +22,17 @@ class FilterBrowser extends StatefulWidget {
     required this.session,
     required this.genome,
     required this.onPick,
-    this.onUse,
-    this.carouselButtons = const [],
+    required this.onAdd,
+    required this.onFullScreen,
     this.primary,
     this.onSearch,
   });
 
   final Session session;
   final Genome genome;
-  final ValueChanged<FilterSpec> onPick;
 
-  /// If set, shows a carousel instead of a grid, whose Use button calls this
-  /// and whose Tune button calls [onPick].
-  final ValueChanged<FilterSpec>? onUse;
-  final List<Widget> carouselButtons;
+  /// To set the filter up first, to add it as it is, and to look at it closely.
+  final ValueChanged<FilterSpec> onPick, onAdd, onFullScreen;
 
   /// Passed on to the grid's scroll view.
   final bool? primary;
@@ -107,7 +104,7 @@ class _FilterBrowserState extends State<FilterBrowser> {
                 source: widget.session.thumb,
                 builder: (context, small) => small == null
                     ? const SizedBox()
-                    : widget.onUse == null
+                    : widget.session.view == FilterView.grid
                         ? _grid(shown, small)
                         : _carousel(shown, small),
               ),
@@ -138,9 +135,9 @@ class _FilterBrowserState extends State<FilterBrowser> {
           items: shown,
           small: small,
           sharp: sharp,
-          onUse: widget.onUse!,
-          onTune: widget.onPick,
-          leading: widget.carouselButtons,
+          onAdd: widget.onAdd,
+          onAdjust: widget.onPick,
+          onFullScreen: widget.onFullScreen,
         ),
       );
 

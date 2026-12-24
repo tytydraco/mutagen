@@ -22,9 +22,9 @@ class FilterCarousel extends StatefulWidget {
     required this.items,
     required this.small,
     required this.sharp,
-    required this.onUse,
-    required this.onTune,
-    this.leading = const [],
+    required this.onAdd,
+    required this.onAdjust,
+    required this.onFullScreen,
   });
 
   final Session session;
@@ -33,10 +33,7 @@ class FilterCarousel extends StatefulWidget {
   /// The picture so far, and the picture before any filter.
   final ({ui.Image base, ui.Image original}) small;
   final ({ui.Image base, ui.Image original})? sharp;
-  final ValueChanged<FilterSpec> onUse, onTune;
-
-  /// Buttons to put before Tune and Use.
-  final List<Widget> leading;
+  final ValueChanged<FilterSpec> onAdd, onAdjust, onFullScreen;
 
   @override
   State<FilterCarousel> createState() => _FilterCarouselState();
@@ -97,7 +94,7 @@ class _FilterCarouselState extends State<FilterCarousel> {
           bindings: {
             const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
             const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
-            const SingleActivator(LogicalKeyboardKey.enter): () => widget.onUse(now.value),
+            const SingleActivator(LogicalKeyboardKey.enter): () => widget.onAdd(now.value),
           },
           child: Focus(
             focusNode: _focus,
@@ -143,15 +140,14 @@ class _FilterCarouselState extends State<FilterCarousel> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Row(children: [
-          ...widget.leading,
-          const Spacer(),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           FilledButton.tonalIcon(
-              onPressed: () => widget.onTune(now.value),
+              onPressed: () => widget.onAdjust(now.value),
               icon: const Icon(Icons.tune, size: 20),
-              label: const Text('Tune')),
+              label: const Text('Adjust')),
           const SizedBox(width: 8),
-          FilledButton(onPressed: () => widget.onUse(now.value), child: const Text('Use')),
+          FilledButton.icon(
+              onPressed: () => widget.onAdd(now.value), icon: const Icon(Icons.add, size: 20), label: const Text('Add')),
         ]),
       ),
     ]);
@@ -184,7 +180,7 @@ class _FilterCarouselState extends State<FilterCarousel> {
           image: true,
           label: item.label,
           child: GestureDetector(
-            onTap: isNow ? null : () => _step(i - _page),
+            onTap: () => isNow ? widget.onFullScreen(item.value) : _step(i - _page),
             onLongPressStart: isNow ? (_) => setState(() => _before = true) : null,
             onLongPressEnd: isNow ? (_) => setState(() => _before = false) : null,
             child: Center(

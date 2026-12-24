@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'blend.dart';
 import 'filter.dart';
+
+/// How many filters one picture can have.
+const maxFilters = 24;
 
 /// One filter with its settings, and how its result blends over its input.
 @immutable
@@ -21,7 +26,6 @@ class Gene {
     this.affects = AffectKind.all,
     this.fromOriginal = false,
     this.enabled = true,
-    this.locked = false,
   }) : values = List.unmodifiable(
             values ?? [for (final p in filterById[filterId]!.params) p.def]);
 
@@ -37,9 +41,6 @@ class Gene {
   /// Whether the filter reads the untouched picture instead of the result so
   /// far. Its output still blends over the result so far, like a new layer.
   final bool fromOriginal;
-
-  /// Locked genes are never changed, moved past or removed by mutation.
-  final bool locked;
 
   FilterSpec get spec => filterById[filterId]!;
 
@@ -57,7 +58,6 @@ class Gene {
     AffectKind? affects,
     bool? fromOriginal,
     bool? enabled,
-    bool? locked,
   }) =>
       Gene(
         filterId: filterId,
@@ -74,8 +74,20 @@ class Gene {
         affects: affects ?? this.affects,
         fromOriginal: fromOriginal ?? this.fromOriginal,
         enabled: enabled ?? this.enabled,
-        locked: locked ?? this.locked,
       );
+
+  /// The same filter, used the same way, with settings drawn around its
+  /// defaults.
+  Gene randomized(math.Random rng) {
+    double pick(ParamSpec p) {
+      if (p.isDiscrete || p.wraps || rng.nextDouble() < 0.3) return p.fromSlider(rng.nextDouble());
+      // Three dice make a value near the default likelier than one far away.
+      final off = rng.nextDouble() + rng.nextDouble() + rng.nextDouble() - 1.5;
+      return p.fromSlider(p.toSlider(p.def) + off * 0.4);
+    }
+
+    return copyWith(values: [for (final p in spec.params) pick(p)], seed: rng.nextInt(1000).toDouble());
+  }
 
   Gene withValue(int i, double v) => copyWith(values: [...values]..[i] = v);
 
@@ -96,7 +108,6 @@ class Gene {
         if (affects != AffectKind.all) 'a': affects.name,
         if (fromOriginal) 'src': true,
         if (!enabled) 'off': true,
-        if (locked) 'lock': true,
       };
 
   /// Returns null when the filter no longer exists. Values are matched by
@@ -124,12 +135,11 @@ class Gene {
       affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,
       fromOriginal: j['src'] == true,
       enabled: j['off'] != true,
-      locked: j['lock'] == true,
     );
   }
 }
 
-/// The whole recipe: filters applied in order, first to last.
+/// Everything done to the picture: filters applied in order, first to last.
 @immutable
 class Genome {
   Genome([List<Gene> genes = const []]) : genes = List.unmodifiable(genes);

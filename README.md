@@ -1,9 +1,8 @@
 # Mutagen
 
-Make art by mutation. Open a picture, or start from nothing, and pick your
-favourite from a grid of variations. Each pick becomes the parent of the next
-batch. Or choose from the whole list of filters yourself, each previewed on your
-picture, and tune every setting, blend mode and mask by hand.
+Make art by stacking filters. Open a picture, or start from an empty canvas,
+and pick from the whole list of filters, each previewed on your picture. Set how
+each one blends, how strong it is and where it shows.
 
 One Flutter codebase for Android, iOS, macOS, Windows, Linux and the web.
 
@@ -15,15 +14,15 @@ One Flutter codebase for Android, iOS, macOS, Windows, Linux and the web.
 |---|---|
 | `shaders/fx/` | One GPU shader per filter. Its header is the filter's name, category and settings. |
 | `shaders/compose.frag` | Blend modes, opacity and masks |
-| `lib/engine/` | Recipes ("genomes"), mutation, rendering. No interface code. |
-| `lib/session.dart` | The open picture, its family tree, saved recipes |
+| `lib/engine/` | The filters on a picture (a "genome" of "genes"), and rendering. No interface code. |
+| `lib/session.dart` | The open picture, its undo history, settings |
 | `lib/ui/` | Screens |
 
 To add a filter, see [ADDING_FILTERS.md](ADDING_FILTERS.md).
 
-On a computer: Space mutates, 1-9 pick a variation, Backspace goes back, E
-tunes, F flattens the filters into the picture, C opens the canvas, T shows the family tree, O opens a picture, S saves. In the
-carousel, the left and right arrows move and Enter uses the filter.
+On a computer: Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+O opens a picture and
+Ctrl+S saves. In the carousel, the left and right arrows move and Enter adds the
+filter. On a Mac, use Cmd.
 
 ## The web version
 

@@ -1,15 +1,10 @@
 import 'dart:convert';
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
-import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/canvas.dart';
-import 'package:mutagen/engine/genome.dart';
-import 'package:mutagen/engine/mutate.dart';
-import 'package:mutagen/engine/renderer.dart';
 import 'package:mutagen/session.dart';
 import 'package:mutagen/ui/canvas_page.dart';
 import 'package:mutagen/ui/crop_box.dart';
@@ -17,17 +12,7 @@ import 'package:mutagen/ui/size_fields.dart';
 import 'package:mutagen/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const red = 0xFFFF0000, green = 0xFF00FF00, blue = 0xFF0000FF, white = 0xFFFFFFFF, black = 0xFF000000;
-
-/// 80 by 40: red, green over blue, white.
-ui.Image corners() {
-  final rec = ui.PictureRecorder();
-  final c = ui.Canvas(rec);
-  for (final (x, y, color) in [(0.0, 0.0, red), (40.0, 0.0, green), (0.0, 20.0, blue), (40.0, 20.0, white)]) {
-    c.drawRect(Rect.fromLTWH(x, y, 40, 20), Paint()..color = Color(color));
-  }
-  return rec.endRecording().toImageSync(80, 40);
-}
+import 'pictures.dart';
 
 /// The colors a quarter of the way in from each corner, read like text.
 Future<List<int>> look(CanvasSpec s, {double inset = 0.25}) async {
@@ -86,49 +71,9 @@ void main() {
     }
   });
 
-  test('mutation keeps to its settings', () {
-    final m = Mutator(Random(2), blendGroups: {'Darken'}, limit: 3, masks: false);
-    var g = Genome();
-    for (var i = 0; i < 300; i++) {
-      g = m.mutate(g, 1).genome;
-      expect(g.genes.length, lessThanOrEqualTo(3));
-      for (final x in g.genes) {
-        expect(x.blend == BlendKind.normal || x.blend.group == 'Darken', isTrue, reason: x.blend.label);
-        expect((x.mask, x.affects), (MaskKind.none, AffectKind.all));
-      }
-    }
-  });
-
-  testWidgets('flattening keeps the look and can be undone', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final s = Session(rng: Random(5));
-    await tester.runAsync(() async {
-      final png = await corners().toByteData(format: ui.ImageByteFormat.png);
-      s.openImage(png!.buffer.asUint8List()).ignore();
-      while (!s.isReady) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      final invert = Genome([Gene(filterId: 'invert')]);
-      s.adopt(invert, 'Invert').ignore();
-      s.setCanvas(s.canvas.turned()).ignore();
-      Future<Fingerprint> now() async => Fingerprint.of(await s.renderer.render(s.current.genome, s.work));
-      final look = await now();
-      await s.flatten((_) {});
-      expect(s.current.genome.genes, isEmpty);
-      expect((s.nodes.length, s.canvas.width), (1, 40));
-      expect((await now()).distance(look), lessThan(0.01));
-      expect(s.canFlatten, isFalse);
-      await s.unflatten();
-      expect(s.current.genome, same(invert));
-      expect((s.nodes.length, s.canvas.turns, s.canUnflatten), (2, 1, false));
-      expect((await now()).distance(look), lessThan(0.01));
-    });
-    s.dispose();
-  });
-
   testWidgets('the canvas page sets an exact size, and saving uses it', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final s = Session(rng: Random(5));
+    final s = Session();
     await tester.runAsync(() async {
       final png = await corners().toByteData(format: ui.ImageByteFormat.png);
       s.openImage(png!.buffer.asUint8List()).ignore();
@@ -171,7 +116,7 @@ void main() {
     expect((spec!.width, spec!.height), (300, 300));
 
     await tester.runAsync(() async {
-      s.setCanvas(spec!).ignore();
+      s.setCanvas(spec!);
       s.change(() {
         s.saveAsJpeg = true;
         s.saveScale = 0.5;

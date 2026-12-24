@@ -144,7 +144,7 @@ class _CanvasPageState extends State<CanvasPage> {
     final p = widget.session.photo;
     // A blank canvas is a tiny flat picture, so its own size means nothing.
     _set(
-        widget.session.blankCanvas
+        widget.session.current.picture.isBlank
             ? CanvasSpec(
                 width: _spec.width, height: _spec.height, fit: CanvasFit.stretch, background: _spec.background)
             : CanvasSpec.of(p),
@@ -164,7 +164,7 @@ class _CanvasPageState extends State<CanvasPage> {
           child: _showResult
               ? GenomeImage(
                   renderer: widget.session.renderer,
-                  genome: widget.session.current.genome,
+                  genome: widget.session.genome,
                   base: _result!,
                   fit: BoxFit.contain)
               : CropBox(
@@ -269,7 +269,7 @@ class _CanvasPageState extends State<CanvasPage> {
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: Text('Your filters stay, and the photo itself is never cut, so you can undo any of this later.',
+        child: Text('Your filters stay, and the photo itself is never cut, so you can change any of this later.',
             style: TextStyle(fontSize: 13, color: inkSoft)),
       ),
     ]);

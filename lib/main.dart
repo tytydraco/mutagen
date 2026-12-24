@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'session.dart';
-import 'ui/explore_page.dart';
+import 'ui/editor_page.dart';
 import 'ui/theme.dart';
 
 void main() {
@@ -21,6 +21,6 @@ class MutagenApp extends StatelessWidget {
         title: 'Mutagen',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: ExplorePage(session: session),
+        home: EditorPage(session: session),
       );
 }

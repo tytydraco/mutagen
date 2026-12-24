@@ -1,0 +1,282 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/blend.dart';
+import '../engine/genome.dart';
+import '../session.dart';
+import 'controls.dart';
+import 'previews.dart';
+import 'theme.dart';
+import 'zoom_view.dart';
+
+/// Every setting of one filter, beside the picture. Pops with the new filters,
+/// or null if nothing should change.
+class FilterPage extends StatefulWidget {
+  const FilterPage({super.key, required this.session, required this.genome, required this.index, this.isNew = false});
+
+  final Session session;
+
+  /// All the filters, including the one at [index] that is being set.
+  final Genome genome;
+  final int index;
+
+  /// Whether it is only being tried, and so would vanish on Cancel.
+  final bool isNew;
+
+  @override
+  State<FilterPage> createState() => _FilterPageState();
+}
+
+typedef _Option = ({Gene gene, String label, String? group});
+
+enum _Tab {
+  settings('Settings'),
+  blend('Blend'),
+  area('Area');
+
+  const _Tab(this.label);
+  final String label;
+}
+
+class _FilterPageState extends State<FilterPage> {
+  late Genome _g = widget.genome;
+  late final _original = widget.session.thumb.clone();
+  final _rng = math.Random();
+  _Tab _tab = _Tab.settings;
+
+  int get _i => widget.index;
+  Gene get _gene => _g.genes[_i];
+
+  @override
+  void dispose() {
+    _original.dispose();
+    super.dispose();
+  }
+
+  void _set(Gene g) => setState(() => _g = _g.replace(_i, g));
+
+  void _done() => Navigator.pop(context, widget.isNew || !identical(_g, widget.genome) ? _g : null);
+
+  /// Opens a page of different versions of the filter, each drawn as the whole
+  /// picture would come out with it.
+  Future<void> _browse(String title, List<_Option> options) async {
+    final renderer = widget.session.renderer;
+    final after = _g.genes.sublist(_i + 1), now = _gene;
+    final base = await renderer.render(Genome(_g.genes.sublist(0, _i)), _original);
+    if (!mounted) return base.dispose();
+    final route = MaterialPageRoute<Gene>(
+      builder: (_) => PreviewPage<Gene>(
+        title: title,
+        renderer: renderer,
+        base: base,
+        original: _original,
+        isSelected: (g) => identical(g, now),
+        items: [
+          for (final o in options)
+            PreviewItem(o.gene, Genome([o.gene.copyWith(enabled: true), ...after]), o.label, group: o.group),
+        ],
+      ),
+    );
+    final gene = await Navigator.push(context, route);
+    // The page is still sliding away and may yet draw from this image.
+    route.completed.then((_) => base.dispose());
+    if (gene != null && mounted) _set(gene);
+  }
+
+  /// A choice among [options], where [make] gives the gene with one chosen.
+  Widget _choice<T extends Enum>(String label, List<T> options, T now, String Function(T) name, Gene Function(T) make,
+          {String Function(T)? group}) =>
+      OptionPicker(
+        label: label,
+        options: [for (final o in options) name(o)],
+        index: options.indexOf(now),
+        onChanged: (i) => _set(make(options[i])),
+        onBrowse: () => _browse(label, [
+          for (final o in options)
+            (gene: o == now ? _gene : make(o), label: name(o), group: group?.call(o)),
+        ]),
+      );
+
+  Widget _fraction(String label, double v, Gene Function(double) make) => LabeledSlider(
+        label: label,
+        valueText: '${(v * 100).round()}%',
+        value: v,
+        onStart: () {},
+        onChanged: (t) => _set(make(t)),
+      );
+
+  Widget _switch(String title, bool value, ValueChanged<bool> set, {String? help}) => SwitchListTile(
+        dense: true,
+        title: Text(title, style: const TextStyle(fontSize: 14)),
+        subtitle: help == null ? null : Text(help, style: const TextStyle(fontSize: 13, color: inkSoft)),
+        value: value,
+        onChanged: set,
+      );
+
+  List<Widget> _settings() {
+    final gene = _gene, spec = gene.spec;
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Wrap(children: [
+          if (spec.params.isNotEmpty)
+            TextButton.icon(
+                onPressed: () => _set(gene.randomized(_rng)),
+                icon: const Icon(Icons.casino_outlined),
+                label: const Text('Randomize')),
+          if (spec.seeded)
+            TextButton.icon(
+                onPressed: () => _set(gene.copyWith(seed: _rng.nextInt(1000).toDouble())),
+                icon: const Icon(Icons.grain),
+                label: const Text('New pattern')),
+          if (spec.params.isNotEmpty)
+            TextButton.icon(
+                onPressed: () => _set(gene.copyWith(values: [for (final p in spec.params) p.def])),
+                icon: const Icon(Icons.restart_alt),
+                label: const Text('Reset')),
+        ]),
+      ),
+      if (spec.params.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('This filter has no settings of its own.', style: TextStyle(color: inkSoft)),
+        ),
+      for (final (i, p) in spec.params.indexed)
+        ParamControl(
+          spec: p,
+          value: gene.values[i],
+          onStart: () {},
+          onChanged: (v) => _set(gene.withValue(i, v)),
+          onBrowse: () => _browse(p.name, [
+            for (final (k, c) in p.choices.indexed)
+              (gene: k == gene.values[i] ? gene : gene.withValue(i, k.toDouble()), label: c, group: null),
+          ]),
+        ),
+    ];
+  }
+
+  List<Widget> _blend() {
+    final gene = _gene;
+    return [
+      _choice('Blend mode', blendsByGroup, gene.blend, (b) => b.label, (b) => gene.copyWith(blend: b),
+          group: (b) => b.group),
+      _fraction('Opacity', gene.opacity, (v) => gene.copyWith(opacity: v)),
+      _choice('Changes', AffectKind.values, gene.affects, (a) => a.label, (a) => gene.copyWith(affects: a)),
+      if (_i > 0)
+        _switch('Start from the original picture', gene.fromOriginal, (v) => _set(gene.copyWith(fromOriginal: v)),
+            help: 'Then blend over the filters before it'),
+    ];
+  }
+
+  List<Widget> _area() {
+    final gene = _gene, mask = gene.mask;
+    return [
+      _choice('Where', MaskKind.values, mask, (m) => m.label, (m) => gene.copyWith(mask: m)),
+      if (mask != MaskKind.none) ...[
+        _fraction('Position', gene.maskPosition, (v) => gene.copyWith(maskPosition: v)),
+        _fraction('Edge softness', gene.maskSoftness, (v) => gene.copyWith(maskSoftness: v)),
+        if (mask.scaled)
+          LabeledSlider(
+            label: 'Scale',
+            valueText: gene.maskScale.toStringAsFixed(1),
+            value: gene.maskScale / 20,
+            onStart: () {},
+            onChanged: (t) => _set(gene.copyWith(maskScale: math.max(0.5, t * 20))),
+          ),
+        if (mask.hasAngle)
+          LabeledSlider(
+            label: 'Angle',
+            valueText: '${gene.maskAngle.round()}°',
+            value: gene.maskAngle / 360,
+            onStart: () {},
+            onChanged: (t) => _set(gene.copyWith(maskAngle: t * 360)),
+          ),
+        _switch('Swap inside and outside', gene.maskInvert, (v) => _set(gene.copyWith(maskInvert: v))),
+        if (mask.seeded && !gene.spec.seeded)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                  onPressed: () => _set(gene.copyWith(seed: _rng.nextInt(1000).toDouble())),
+                  icon: const Icon(Icons.grain),
+                  label: const Text('New pattern')),
+            ),
+          ),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = PictureView(session: widget.session, genome: _g);
+    final controls = Material(
+      color: panel,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<_Tab>(
+              segments: [for (final t in _Tab.values) ButtonSegment(value: t, label: Text(t.label))],
+              selected: {_tab},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => _tab = v.first),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            key: ValueKey(_tab),
+            padding: const EdgeInsets.only(top: 4, bottom: 24),
+            children: switch (_tab) {
+              _Tab.settings => _settings(),
+              _Tab.blend => _blend(),
+              _Tab.area => _area(),
+            },
+          ),
+        ),
+      ]),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+            onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: 'Cancel'),
+        titleSpacing: 0,
+        title: Text(_gene.spec.name, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (!widget.isNew) ...[
+            IconButton(
+              onPressed: () => _set(_gene.copyWith(enabled: !_gene.enabled)),
+              icon: Icon(_gene.enabled ? Icons.visibility : Icons.visibility_off),
+              tooltip: _gene.enabled ? 'Hide' : 'Show',
+            ),
+            IconButton(
+              onPressed: () => Navigator.pop(context, widget.genome.removeAt(_i)),
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Remove',
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FilledButton(onPressed: _done, child: Text(widget.isNew ? 'Add' : 'Done')),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => box.maxWidth >= 800
+              ? Row(children: [
+                  Expanded(child: Padding(padding: const EdgeInsets.all(16), child: preview)),
+                  SizedBox(width: 400, child: controls),
+                ])
+              : Column(children: [
+                  SizedBox(height: box.maxHeight * 0.48, width: double.infinity, child: preview),
+                  Expanded(child: controls),
+                ]),
+        ),
+      ),
+    );
+  }
+}

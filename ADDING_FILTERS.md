@@ -1,7 +1,7 @@
 # Adding a filter
 
 Add one file, `shaders/fx/<id>.frag`, then run `dart run tool/gen.dart`. The
-filter then shows up in the browser, in mutation and in the tests.
+filter then shows up in the list and in the tests.
 
     //@ Name | Category
     //@p Amount | 0 1 0.5              name | min max default
@@ -25,5 +25,5 @@ filter then shows up in the browser, in mutation and in the tests.
 - For a blurred copy of the picture, add `//@blur <setting number> <scale>` and
   `#define BLUR` before the include, then read it with `blr(uv)`.
 - `//@passes 8` runs the shader on its own output; `uPass.x` is the pass number.
-- Don't rename a file or reorder settings: saved recipes refer to both. New
+- Don't rename a file or reorder settings: saved pictures refer to both. New
   settings go at the end.
