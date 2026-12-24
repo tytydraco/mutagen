@@ -80,7 +80,7 @@ class _TunePageState extends State<TunePage> {
 
   void _insert(FilterSpec spec) {
     _checkpoint();
-    _g = _g.insert(_g.genes.length, Gene(filterId: spec.id, seed: math.Random().nextInt(1000).toDouble()));
+    _g = _g.insert(_g.genes.length, Gene(filterId: spec.id, seed: previewSeed));
     _keys = [..._keys, UniqueKey()];
     _open = _g.genes.length - 1;
   }

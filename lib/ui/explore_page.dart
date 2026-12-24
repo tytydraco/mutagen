@@ -48,12 +48,21 @@ class _ExplorePageState extends State<ExplorePage> {
     if (g != null) await s.adopt(g, adding?.name ?? 'Tuned by hand');
   }
 
+  bool _hasRoom() {
+    if (s.current.genome.genes.length < maxGenesByHand) return true;
+    _say('This picture has $maxGenesByHand filters, which is the limit.',
+        action: SnackBarAction(label: 'Flatten', onPressed: _flatten));
+    return false;
+  }
+
   void _addFilter(FilterSpec f) {
-    if (s.current.genome.genes.length >= maxGenesByHand) {
-      return _say('This picture has $maxGenesByHand filters, which is the limit.',
-          action: SnackBarAction(label: 'Flatten', onPressed: _flatten));
-    }
-    _tune(null, f);
+    if (_hasRoom()) _tune(null, f);
+  }
+
+  void _useFilter(FilterSpec f) {
+    if (!_hasRoom()) return;
+    final g = s.current.genome;
+    s.adopt(g.insert(g.genes.length, Gene(filterId: f.id, seed: previewSeed)), f.name);
   }
 
   Future<void> _openPhoto() async {
@@ -224,12 +233,55 @@ class _ExplorePageState extends State<ExplorePage> {
     }
   }
 
+  // Scrolls the picture out of the way of the list on a phone.
+  final _scroll = ScrollController();
+  // Keeps the search and category when the layout around the list changes.
+  final _browser = GlobalKey();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _scrollTo(double Function(ScrollPosition) where) {
+    if (!_scroll.hasClients) return;
+    _scroll.animateTo(where(_scroll.position),
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+  }
+
+  void _showPicture() => _scrollTo((_) => 0);
+
+  List<Widget> get _actions => [
+    IconButton(
+        onPressed: s.isReady ? _newPicture : null,
+        icon: const Icon(Icons.add_photo_alternate_outlined),
+        tooltip: 'New picture'),
+    IconButton(
+        onPressed: s.isReady ? _editCanvas : null,
+        icon: const Icon(Icons.crop),
+        tooltip: 'Canvas size and crop'),
+    IconButton(
+        onPressed: s.isReady ? _export : null,
+        icon: const Icon(Icons.save_alt),
+        tooltip: 'Save picture'),
+    PopupMenuButton<VoidCallback>(
+      enabled: s.isReady,
+      onSelected: (act) => act(),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: _recipes, child: const Text('Recipes')),
+        PopupMenuItem(value: () => _push<void>(TreePage(session: s)), child: const Text('Family tree')),
+        PopupMenuItem(value: _settings, child: const Text('Settings')),
+      ],
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: s,
         builder: (context, _) => CallbackShortcuts(
           // While the filter list is open these keys may be typing a search.
-          bindings: s.browsing ? const {} : {
+          bindings: s.view != HomeView.mutations ? const {} : {
             const SingleActivator(LogicalKeyboardKey.space): s.mutate,
             const SingleActivator(LogicalKeyboardKey.keyE): _tune,
             const SingleActivator(LogicalKeyboardKey.keyT): () => _push<void>(TreePage(session: s)),
@@ -250,78 +302,128 @@ class _ExplorePageState extends State<ExplorePage> {
           child: Focus(
             autofocus: true,
             child: Scaffold(
-              appBar: AppBar(
-                title: const Text('Mutagen'),
-                actions: [
-                  IconButton(
-                      onPressed: s.isReady ? _newPicture : null,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      tooltip: 'New picture'),
-                  IconButton(
-                      onPressed: s.isReady ? _editCanvas : null,
-                      icon: const Icon(Icons.crop),
-                      tooltip: 'Canvas size and crop'),
-                  IconButton(
-                      onPressed: s.isReady ? _export : null,
-                      icon: const Icon(Icons.save_alt),
-                      tooltip: 'Save picture'),
-                  PopupMenuButton<VoidCallback>(
-                    enabled: s.isReady,
-                    onSelected: (act) => act(),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: _recipes, child: const Text('Recipes')),
-                      PopupMenuItem(value: () => _push<void>(TreePage(session: s)), child: const Text('Family tree')),
-                      PopupMenuItem(value: _settings, child: const Text('Settings')),
-                    ],
-                  ),
-                ],
-              ),
-              body: !s.isReady
-                  ? const Center(child: CircularProgressIndicator())
-                  : SafeArea(
-                      child: LayoutBuilder(
-                        builder: (context, box) {
-                          final hero = _Hero(
-                            session: s,
-                            onTune: _tune,
-                            onSaveRecipe: () => _saveRecipe(s.current.genome),
-                            onBack: s.current.parent == null && !s.canUnflatten ? null : _back,
-                            onFlatten: s.canFlatten ? _flatten : null,
-                          );
-                          final strip = _LineageStrip(session: s, onTree: () => _push<void>(TreePage(session: s)));
-                          final explore = ColoredBox(
-                            color: panel,
-                            child: Column(children: [
-                              _PanelSwitch(session: s),
-                              if (s.browsing)
-                                Expanded(
-                                  child: FilterBrowser(
-                                      session: s, genome: s.current.genome, onPick: _addFilter),
-                                )
-                              else ...[
-                                Expanded(child: _VariationGrid(session: s, onOpen: _inspect)),
-                                _MutateBar(session: s, onSettings: _settings),
-                              ],
-                            ]),
-                          );
-                          if (box.maxWidth >= 800) {
-                            return Row(children: [
-                              Expanded(flex: 5, child: Column(children: [Expanded(child: hero), strip])),
-                              Expanded(flex: 6, child: explore),
-                            ]);
-                          }
-                          return Column(children: [
-                            SizedBox(height: box.maxHeight * 0.36, child: hero),
-                            strip,
-                            Expanded(child: explore),
-                          ]);
-                        },
-                      ),
-                    ),
+              appBar: _isPhone(context) && s.isReady && s.view != HomeView.carousel
+                  ? null
+                  : AppBar(title: const Text('Mutagen'), actions: _actions),
+              body: !s.isReady ? const Center(child: CircularProgressIndicator()) : SafeArea(child: _body(context)),
             ),
           ),
         ),
       );
+
+  static bool _isPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 800;
+
+  Widget _body(BuildContext context) {
+    final onBack = s.current.parent == null && !s.canUnflatten ? null : _back;
+    final onFlatten = s.canFlatten ? _flatten : null;
+    final strip = _LineageStrip(session: s, onTree: () => _push<void>(TreePage(session: s)));
+    final phone = _isPhone(context);
+
+    if (s.view == HomeView.carousel) {
+      return Column(children: [
+        _PanelSwitch(session: s),
+        Expanded(
+          child: FilterBrowser(
+            key: _browser,
+            session: s,
+            genome: s.current.genome,
+            onPick: _addFilter,
+            onUse: _useFilter,
+            carouselButtons: [
+              IconButton(
+                  onPressed: onBack,
+                  icon: const Icon(Icons.undo),
+                  tooltip: s.current.parent == null ? 'Undo flatten' : 'Back a generation'),
+              IconButton(
+                  onPressed: onFlatten,
+                  icon: const Icon(Icons.layers_outlined),
+                  tooltip: 'Flatten filters into the picture'),
+            ],
+          ),
+        ),
+        strip,
+      ]);
+    }
+
+    final hero = _Hero(
+      session: s,
+      onTune: _tune,
+      onSaveRecipe: () => _saveRecipe(s.current.genome),
+      onBack: onBack,
+      onFlatten: onFlatten,
+    );
+    final explore = ColoredBox(
+      color: panel,
+      child: Column(children: [
+        _PanelSwitch(session: s),
+        if (s.view == HomeView.grid)
+          Expanded(
+            child: FilterBrowser(
+              key: _browser,
+              session: s,
+              genome: s.current.genome,
+              onPick: _addFilter,
+              primary: phone ? true : null,
+              onSearch: () => _scrollTo((p) => p.maxScrollExtent),
+            ),
+          )
+        else ...[
+          Expanded(
+            child: _VariationGrid(
+              session: s,
+              onOpen: _inspect,
+              onChoose: (v) {
+                _showPicture();
+                s.choose(v);
+              },
+              primary: phone ? true : null,
+            ),
+          ),
+          _MutateBar(session: s, onSettings: _settings),
+        ],
+      ]),
+    );
+    if (!phone) {
+      return Row(children: [
+        Expanded(flex: 5, child: Column(children: [Expanded(child: hero), strip])),
+        Expanded(flex: 6, child: explore),
+      ]);
+    }
+    // Everything above the list scrolls away, and then the list fills the
+    // screen and scrolls by itself.
+    return LayoutBuilder(
+      builder: (context, box) => Stack(children: [
+        NestedScrollView(
+          controller: _scroll,
+          headerSliverBuilder: (_, _) => [
+            SliverAppBar(primary: false, title: const Text('Mutagen'), actions: _actions),
+            SliverToBoxAdapter(
+              child: SizedBox(height: math.max(140, (box.maxHeight - kToolbarHeight) * 0.36), child: hero),
+            ),
+            SliverToBoxAdapter(child: strip),
+          ],
+          body: explore,
+        ),
+        Positioned(
+          right: 12,
+          bottom: s.view == HomeView.mutations ? 78 : 16,
+          child: ListenableBuilder(
+            listenable: _scroll,
+            builder: (_, button) {
+              final gone = _scroll.hasClients && _scroll.offset > box.maxHeight * 0.36;
+              return IgnorePointer(
+                ignoring: !gone,
+                child: AnimatedOpacity(
+                    opacity: gone ? 1 : 0, duration: const Duration(milliseconds: 150), child: button),
+              );
+            },
+            child: IconButton.filled(
+                onPressed: _showPicture, icon: const Icon(Icons.arrow_upward), tooltip: 'Back to the picture'),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 /// The current picture. Hold it to see the original.
@@ -451,29 +553,31 @@ class _PanelSwitch extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
         child: SizedBox(
           width: double.infinity,
-          child: SegmentedButton<bool>(
+          child: SegmentedButton<HomeView>(
             segments: [
-              const ButtonSegment(value: false, label: Text('Mutations')),
-              ButtonSegment(value: true, label: Text('All ${allFilters.length} filters')),
+              const ButtonSegment(value: HomeView.mutations, label: Text('Mutations')),
+              const ButtonSegment(value: HomeView.carousel, label: Text('Carousel')),
+              ButtonSegment(value: HomeView.grid, label: Text('All ${allFilters.length}')),
             ],
-            selected: {session.browsing},
+            selected: {session.view},
             showSelectedIcon: false,
-            onSelectionChanged: (v) => session.change(() => session.browsing = v.first),
+            onSelectionChanged: (v) => session.show(v.first),
           ),
         ),
       );
 }
 
 class _VariationGrid extends StatelessWidget {
-  const _VariationGrid({required this.session, required this.onOpen});
+  const _VariationGrid({required this.session, required this.onOpen, required this.onChoose, this.primary});
 
   final Session session;
-  final ValueChanged<Variation> onOpen;
+  final ValueChanged<Variation> onOpen, onChoose;
+  final bool? primary;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final cols = math.max(2, (box.maxWidth / (box.maxWidth > 500 ? 190 : 130)).floor());
-        return CustomScrollView(slivers: [
+        return CustomScrollView(primary: primary, slivers: [
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
@@ -524,7 +628,7 @@ class _VariationGrid extends StatelessWidget {
                     button: true,
                     label: 'Variation: ${v.label}',
                     child: InkWell(
-                      onTap: () => session.choose(v),
+                      onTap: () => onChoose(v),
                       onLongPress: () => onOpen(v),
                       onSecondaryTap: () => onOpen(v),
                     ),

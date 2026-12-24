@@ -27,6 +27,7 @@ class PreviewGrid<T> extends StatelessWidget {
     required this.items,
     required this.onPick,
     this.isSelected,
+    this.primary,
   });
 
   final Renderer renderer;
@@ -35,13 +36,16 @@ class PreviewGrid<T> extends StatelessWidget {
   final ValueChanged<T> onPick;
   final bool Function(T)? isSelected;
 
+  /// Passed on to the scroll view.
+  final bool? primary;
+
   @override
   Widget build(BuildContext context) {
     final groups = <String?, List<PreviewItem<T>>>{};
     for (final item in items) {
       (groups[item.group] ??= []).add(item);
     }
-    return CustomScrollView(slivers: [
+    return CustomScrollView(primary: primary, slivers: [
       for (final MapEntry(key: name, value: group) in groups.entries) ...[
         if (name != null)
           SliverToBoxAdapter(

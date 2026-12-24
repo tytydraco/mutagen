@@ -22,7 +22,8 @@ One Flutter codebase for Android, iOS, macOS, Windows, Linux and the web.
 To add a filter, see [ADDING_FILTERS.md](ADDING_FILTERS.md).
 
 On a computer: Space mutates, 1-9 pick a variation, Backspace goes back, E
-tunes, F flattens the filters into the picture, C opens the canvas, T shows the family tree, O opens a picture, S saves.
+tunes, F flattens the filters into the picture, C opens the canvas, T shows the family tree, O opens a picture, S saves. In the
+carousel, the left and right arrows move and Enter uses the filter.
 
 ## The web version
 

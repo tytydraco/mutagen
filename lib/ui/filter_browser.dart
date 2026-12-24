@@ -6,17 +6,42 @@ import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
 import '../session.dart';
+import 'filter_carousel.dart';
 import 'previews.dart';
 import 'theme.dart';
+
+/// The seed that previews use. Added filters start with it too, so that they
+/// look the way they did in the list.
+const previewSeed = 7.0;
 
 /// Every filter, each shown on the picture that [genome] makes, with a search
 /// and a row of categories.
 class FilterBrowser extends StatefulWidget {
-  const FilterBrowser({super.key, required this.session, required this.genome, required this.onPick});
+  const FilterBrowser({
+    super.key,
+    required this.session,
+    required this.genome,
+    required this.onPick,
+    this.onUse,
+    this.carouselButtons = const [],
+    this.primary,
+    this.onSearch,
+  });
 
   final Session session;
   final Genome genome;
   final ValueChanged<FilterSpec> onPick;
+
+  /// If set, shows a carousel instead of a grid, whose Use button calls this
+  /// and whose Tune button calls [onPick].
+  final ValueChanged<FilterSpec>? onUse;
+  final List<Widget> carouselButtons;
+
+  /// Passed on to the grid's scroll view.
+  final bool? primary;
+
+  /// Called when the search opens and will need room.
+  final VoidCallback? onSearch;
 
   @override
   State<FilterBrowser> createState() => _FilterBrowserState();
@@ -25,7 +50,7 @@ class FilterBrowser extends StatefulWidget {
 class _FilterBrowserState extends State<FilterBrowser> {
   // Each preview keeps the same genome object, so scrolling doesn't redraw it.
   static final _all = [
-    for (final f in allFilters) PreviewItem(f, Genome([Gene(filterId: f.id, seed: 7)]), f.name),
+    for (final f in allFilters) PreviewItem(f, Genome([Gene(filterId: f.id, seed: previewSeed)]), f.name),
   ];
   static final _words = {
     for (final f in allFilters)
@@ -37,54 +62,19 @@ class _FilterBrowserState extends State<FilterBrowser> {
   bool _searching = false;
   String? _category;
 
-  /// The picture so far, small. Previews are drawn over it.
-  ui.Image? _base, _original;
-
-  @override
-  void initState() {
-    super.initState();
-    _draw();
-  }
-
-  @override
-  void didUpdateWidget(FilterBrowser old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.genome, widget.genome) || !(_original?.isCloneOf(widget.session.thumb) ?? true)) _draw();
-  }
-
-  Future<void> _draw() async {
-    final genome = widget.genome, original = widget.session.thumb.clone();
-    final img = await widget.session.renderer.render(genome, original);
-    if (!mounted || !identical(genome, widget.genome)) {
-      img.dispose();
-      original.dispose();
-      return;
-    }
-    final old = [_base, _original];
-    setState(() {
-      _base = img;
-      _original = original;
-    });
-    // The tiles hold on to the old picture until they have been rebuilt.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final i in old) {
-        i?.dispose();
-      }
-    });
-  }
-
   @override
   void dispose() {
-    _base?.dispose();
-    _original?.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  void _toggleSearch() => setState(() {
-        _searching = !_searching;
-        _search.clear();
-      });
+  void _toggleSearch() {
+    setState(() {
+      _searching = !_searching;
+      _search.clear();
+    });
+    if (_searching) widget.onSearch?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,22 +99,50 @@ class _FilterBrowserState extends State<FilterBrowser> {
         ]),
       ),
       Expanded(
-        child: _base == null
-            ? const SizedBox()
-            : shown.isEmpty
-                ? const Center(child: Text('No filter matches that search.', style: TextStyle(color: inkSoft)))
-                : PreviewGrid<FilterSpec>(
-                    // Start from the top whenever the list changes.
-                    key: ValueKey((_searching, _category, _search.text)),
-                    renderer: widget.session.renderer,
-                    base: _base!,
-                    original: _original!,
-                    items: shown,
-                    onPick: widget.onPick,
-                  ),
+        child: shown.isEmpty
+            ? const Center(child: Text('No filter matches that search.', style: TextStyle(color: inkSoft)))
+            : _PictureSoFar(
+                session: widget.session,
+                genome: widget.genome,
+                source: widget.session.thumb,
+                builder: (context, small) => small == null
+                    ? const SizedBox()
+                    : widget.onUse == null
+                        ? _grid(shown, small)
+                        : _carousel(shown, small),
+              ),
       ),
     ]);
   }
+
+  // Start from the first filter whenever the list changes.
+  Key get _listKey => ValueKey((_searching, _category, _search.text));
+
+  Widget _grid(List<PreviewItem<FilterSpec>> shown, _Pictures small) => PreviewGrid<FilterSpec>(
+        key: _listKey,
+        renderer: widget.session.renderer,
+        base: small.base,
+        original: small.original,
+        items: shown,
+        onPick: widget.onPick,
+        primary: widget.primary,
+      );
+
+  Widget _carousel(List<PreviewItem<FilterSpec>> shown, _Pictures small) => _PictureSoFar(
+        session: widget.session,
+        genome: widget.genome,
+        source: widget.session.work,
+        builder: (context, sharp) => FilterCarousel(
+          key: _listKey,
+          session: widget.session,
+          items: shown,
+          small: small,
+          sharp: sharp,
+          onUse: widget.onUse!,
+          onTune: widget.onPick,
+          leading: widget.carouselButtons,
+        ),
+      );
 
   Widget _field() => Padding(
         padding: const EdgeInsets.only(right: 12),
@@ -159,4 +177,74 @@ class _FilterBrowserState extends State<FilterBrowser> {
             ),
         ],
       );
+}
+
+typedef _Pictures = ({ui.Image base, ui.Image original});
+
+/// Draws [genome] over [source], and rebuilds whenever either changes.
+class _PictureSoFar extends StatefulWidget {
+  const _PictureSoFar(
+      {required this.session, required this.genome, required this.source, required this.builder});
+
+  final Session session;
+  final Genome genome;
+  final ui.Image source;
+  final Widget Function(BuildContext, _Pictures?) builder;
+
+  @override
+  State<_PictureSoFar> createState() => _PictureSoFarState();
+}
+
+class _PictureSoFarState extends State<_PictureSoFar> {
+  _Pictures? _now;
+  int _request = 0;
+
+  // Compared with new sources, which the session may dispose at any time.
+  late ui.Image _source = widget.source.clone();
+
+  @override
+  void initState() {
+    super.initState();
+    _draw();
+  }
+
+  @override
+  void didUpdateWidget(_PictureSoFar old) {
+    super.didUpdateWidget(old);
+    final moved = !_source.isCloneOf(widget.source);
+    if (moved) {
+      _source.dispose();
+      _source = widget.source.clone();
+    }
+    if (moved || !identical(old.genome, widget.genome)) _draw();
+  }
+
+  Future<void> _draw() async {
+    final request = ++_request, original = _source.clone();
+    final base = await widget.session.renderer.render(widget.genome, original);
+    if (!mounted || request != _request) {
+      base.dispose();
+      original.dispose();
+      return;
+    }
+    final old = _now;
+    setState(() => _now = (base: base, original: original));
+    // The previews hold on to the old picture until they have been rebuilt.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _free(old));
+  }
+
+  static void _free(_Pictures? p) {
+    p?.base.dispose();
+    p?.original.dispose();
+  }
+
+  @override
+  void dispose() {
+    _source.dispose();
+    _free(_now);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _now);
 }

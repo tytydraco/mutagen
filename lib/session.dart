@@ -52,6 +52,9 @@ enum PreviewQuality {
   final int size;
 }
 
+/// What home shows for choosing the next step.
+enum HomeView { mutations, carousel, grid }
+
 /// Lines over the picture to compose by. Never saved into it.
 enum Guides {
   none('None'),
@@ -100,8 +103,7 @@ class Session extends ChangeNotifier {
   double wildness = 0.45;
   int batchSize = 9;
 
-  /// Whether home shows the list of filters instead of the variations.
-  bool browsing = false;
+  HomeView view = HomeView.mutations;
   Set<String> categories = {...filterCategories};
 
   Set<String> blendGroups = {...BlendKind.groups};
@@ -173,7 +175,7 @@ class Session extends ChangeNotifier {
     }
     if (nodes.isEmpty) _resetTree();
     notifyListeners();
-    await mutate();
+    await _refill();
   }
 
   T? _read<T>(String key, T Function(dynamic) parse) {
@@ -203,7 +205,9 @@ class Session extends ChangeNotifier {
   bool _restoreSettings(dynamic j) {
     wildness = (j['wildness'] as num? ?? wildness).toDouble().clamp(0, 1);
     batchSize = (j['batch'] as int? ?? batchSize).clamp(1, 40);
-    browsing = j['browsing'] == true;
+    // Before version 1.4 there was only the grid, saved as 'browsing'.
+    view = HomeView.values.asNameMap()[j['view']] ??
+        (j['browsing'] == true ? HomeView.grid : HomeView.mutations);
     if (j['categories'] case final List c) {
       categories = c.cast<String>().toSet().intersection({...filterCategories});
     }
@@ -233,7 +237,7 @@ class Session extends ChangeNotifier {
     await _prefs?.setString('settings', jsonEncode({
       'wildness': wildness,
       'batch': batchSize,
-      'browsing': browsing,
+      'view': view.name,
       'categories': categories.toList(),
       'blends': blendGroups.toList(),
       'limit': filterLimit,
@@ -304,7 +308,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     _save();
     await _keepFile(bytes);
-    await mutate();
+    await _refill();
     return true;
   }
 
@@ -326,7 +330,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     _save();
     await _keepFile(Uint8List.sublistView(png!));
-    await mutate();
+    await _refill();
   }
 
   /// Lays the same photo out differently. Every filter stays.
@@ -335,7 +339,7 @@ class Session extends ChangeNotifier {
     _drawCanvas();
     notifyListeners();
     _save();
-    await mutate();
+    await _refill();
   }
 
   bool get canFlatten => current.genome.active.isNotEmpty;
@@ -367,7 +371,7 @@ class Session extends ChangeNotifier {
     _resetTree();
     notifyListeners();
     _save();
-    mutate();
+    _refill();
     await _keepFile(Uint8List.sublistView(png!));
   }
 
@@ -386,7 +390,7 @@ class Session extends ChangeNotifier {
     _nextId = before.nextId;
     notifyListeners();
     _save();
-    mutate();
+    _refill();
     await _keepFile(before.file);
   }
 
@@ -437,6 +441,19 @@ class Session extends ChangeNotifier {
     variations = [];
   }
 
+  /// Replaces the variations after the picture changed, or waits until they are
+  /// on screen: drawing them would slow the filter previews down.
+  Future<void> _refill() async {
+    if (view == HomeView.mutations) return mutate();
+    _clearVariations();
+    notifyListeners();
+  }
+
+  void show(HomeView v) {
+    change(() => view = v);
+    if (v == HomeView.mutations && variations.isEmpty) mutate();
+  }
+
   /// Fills the grid with new variations of the current picture.
   Future<void> mutate() => _fill((mutator, i) {
         // Early tiles stay close to the parent and later ones roam.
@@ -446,8 +463,10 @@ class Session extends ChangeNotifier {
       });
 
   /// Fills the grid with crosses between the current picture and [other].
-  Future<void> breedWith(Genome other) =>
-      _fill((mutator, i) => mutator.breed(current.genome, other));
+  Future<void> breedWith(Genome other) {
+    view = HomeView.mutations;
+    return _fill((mutator, i) => mutator.breed(current.genome, other));
+  }
 
   Future<void> _fill(Mutant Function(Mutator, int) make) async {
     if (!isReady) return;
@@ -519,7 +538,7 @@ class Session extends ChangeNotifier {
     _addNode(g, label);
     notifyListeners();
     _save();
-    await mutate();
+    await _refill();
   }
 
   Future<void> goTo(int id) async {
@@ -527,7 +546,7 @@ class Session extends ChangeNotifier {
     currentId = id;
     notifyListeners();
     _save();
-    await mutate();
+    await _refill();
   }
 
   void setWildness(double v) {
@@ -546,7 +565,7 @@ class Session extends ChangeNotifier {
 
   void setBatchSize(int n) {
     change(() => batchSize = n);
-    mutate();
+    _refill();
   }
 
   // Recipes.
