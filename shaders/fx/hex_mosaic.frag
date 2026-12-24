@@ -1,8 +1,8 @@
 //@ Hexagon mosaic | Stylize
-//@p Size | 0.01 0.25 0.05 | log
+//@p Size | 0.01 0.25 0.05 | log | 0.001 1
 //@p Grout | 0 0.5 0.06
 //@p Grout brightness | 0 1 0
-//@p Variation | 0 1 0.1
+//@p Variation | 0 1 0.1 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

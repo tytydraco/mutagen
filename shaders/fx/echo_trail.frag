@@ -1,6 +1,6 @@
 //@ Echo trail | Layer
-//@p Copies | 2 16 7 | int
-//@p Distance | 0.005 0.2 0.04
+//@p Copies | 2 16 7 | int | 2 160
+//@p Distance | 0.005 0.2 0.04 | number | 0.0005 2
 //@p Angle | 0 360 20 | deg
 //@p Combine | 0 3 1 | choice: Average, Lighten, Darken, Difference
 //@p Fade | 0 1 0.5

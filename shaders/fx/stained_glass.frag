@@ -1,9 +1,9 @@
 //@ Stained glass | Stylize
-//@p Panes | 3 40 12 | log
-//@p Lead width | 0.02 0.3 0.1
-//@p Glow | 0 1.5 0.6
-//@p Saturation | 0.5 3 1.7
-//@p Texture | 0 1 0.3
+//@p Panes | 3 40 12 | log | 0.3 400
+//@p Lead width | 0.02 0.3 0.1 | number | 0.002 0.6
+//@p Glow | 0 1.5 0.6 | number | 0 15
+//@p Saturation | 0.5 3 1.7 | number | 0.05 30
+//@p Texture | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

@@ -1,9 +1,9 @@
 //@ Crosshatch | Stylize
-//@p Spacing | 0.005 0.05 0.013 | log
+//@p Spacing | 0.005 0.05 0.013 | log | 0.0005 0.5
 //@p Thickness | 0.05 0.6 0.22
 //@p Color | 0 1 0
-//@p Roughness | 0 1 0.4
-//@p Darkness | 0.5 2 1
+//@p Roughness | 0 1 0.4 | number | 0 10
+//@p Darkness | 0.5 2 1 | number | 0.125 8
 #version 460 core
 #include "lib.glsl"
 

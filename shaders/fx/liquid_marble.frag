@@ -1,8 +1,8 @@
 //@ Liquid marble | Distort
-//@p Flow | 0 1.5 0.5
-//@p Scale | 0.5 8 2 | log
-//@p Folds | 0 6 3
-//@p Shading | 0 1 0.25
+//@p Flow | 0 1.5 0.5 | number | 0 15
+//@p Scale | 0.5 8 2 | log | 0.05 80
+//@p Folds | 0 6 3 | number | 0 60
+//@p Shading | 0 1 0.25 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

@@ -1,5 +1,5 @@
 //@ Square kaleidoscope | Distort
-//@p Tile | 0.1 1.2 0.45
+//@p Tile | 0.1 1.2 0.45 | number | 0.025 12
 //@p Rotation | 0 360 20 | deg
 //@p Source rotation | 0 360 0 | deg
 //@p Source X | 0 1 0.5

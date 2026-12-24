@@ -1,9 +1,9 @@
 //@ Ordered dither | Stylize
-//@p Pixel size | 0.002 0.03 0.005 | log
-//@p Levels | 2 8 2 | int
+//@p Pixel size | 0.002 0.03 0.005 | log | 0.002 0.3
+//@p Levels | 2 8 2 | int | 2 80
 //@p Color | 0 2 1 | choice: Mono, RGB, Palette
 //@p Palette | 0 9 0 | palette
-//@p Strength | 0 1.5 1
+//@p Strength | 0 1.5 1 | number | 0 15
 #version 460 core
 #include "lib.glsl"
 

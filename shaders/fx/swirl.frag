@@ -1,6 +1,6 @@
 //@ Swirl | Distort
-//@p Angle | -720 720 160 | deg
-//@p Radius | 0.1 1.2 0.6
+//@p Angle | -720 720 160 | deg | -7200 7200
+//@p Radius | 0.1 1.2 0.6 | number | 0.1 12
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 #version 460 core

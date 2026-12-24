@@ -1,7 +1,7 @@
 //@ Shatter | Distort
-//@p Pieces | 2 30 8 | log
-//@p Explode | 0 1 0.35
-//@p Spin | 0 1 0.3
+//@p Pieces | 2 30 8 | log | 0.2 300
+//@p Explode | 0 1 0.35 | number | 0 2
+//@p Spin | 0 1 0.3 | number | 0 10
 //@p Gap brightness | 0 1 0
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5

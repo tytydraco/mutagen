@@ -1,5 +1,5 @@
 //@ Triangle kaleidoscope | Distort
-//@p Tile | 0.1 1.2 0.4
+//@p Tile | 0.1 1.2 0.4 | number | 0.01 2.4
 //@p Rotation | 0 360 0 | deg
 //@p Source rotation | 0 360 0 | deg
 //@p Source X | 0 1 0.5

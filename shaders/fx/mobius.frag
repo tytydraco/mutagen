@@ -1,6 +1,6 @@
 //@ Mobius lens | Distort
-//@p X | -1 1 0.3
-//@p Y | -1 1 0
+//@p X | -1 1 0.3 | number | -10 10
+//@p Y | -1 1 0 | number | -10 10
 //@p Rotation | 0 360 0 | deg
 //@p Inversion | 0 1 0
 #version 460 core

@@ -1,9 +1,9 @@
 //@ Mono mixer | Color
-//@p Red | -0.5 2 0.6
-//@p Green | -0.5 2 0.5
-//@p Blue | -0.5 2 -0.1
+//@p Red | -0.5 2 0.6 | number | -5 20
+//@p Green | -0.5 2 0.5 | number | -2 20
+//@p Blue | -0.5 2 -0.1 | number | -2 20
 //@p Paper hue | 0 1 0.1 | hue
-//@p Paper tint | 0 0.6 0.1
+//@p Paper tint | 0 0.6 0.1 | number | 0 6
 #version 460 core
 #include "lib.glsl"
 

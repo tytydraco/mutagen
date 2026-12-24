@@ -1,8 +1,8 @@
 //@ Glass tiles | Distort
-//@p Size | 0.015 0.4 0.09 | log
-//@p Refraction | -1.5 1.5 0.6
+//@p Size | 0.015 0.4 0.09 | log | 0.0015 4
+//@p Refraction | -1.5 1.5 0.6 | number | -15 15
 //@p Rotation | 0 90 0 | deg
-//@p Bevel light | 0 1 0.3
+//@p Bevel light | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

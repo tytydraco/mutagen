@@ -1,9 +1,9 @@
 //@ Watercolor | Stylize
-//@p Bleed | 0 0.06 0.015
-//@p Pigment edges | 0 4 1.5
-//@p Paper grain | 0 1 0.4
-//@p Lightness | 0 0.6 0.2
-//@p Steps | 3 12 6 | int
+//@p Bleed | 0 0.06 0.015 | number | 0 0.6
+//@p Pigment edges | 0 4 1.5 | number | 0 40
+//@p Paper grain | 0 1 0.4 | number | 0 10
+//@p Lightness | 0 0.6 0.2 | number | 0 2.4
+//@p Steps | 3 12 6 | int | 3 120
 //@blur 0 0.5
 #version 460 core
 #define BLUR

@@ -1,9 +1,9 @@
 //@ Mandelbrot | Generate
-//@p Position X | -2 0.5 -0.745
-//@p Position Y | -1.2 1.2 0.113
-//@p Zoom | 0.4 300 12 | log
+//@p Position X | -2 0.5 -0.745 | number | -2 1
+//@p Position Y | -1.2 1.2 0.113 | number | -2.4 2.4
+//@p Zoom | 0.4 300 12 | log | 0.04 3000
 //@p Palette | 0 9 9 | palette
-//@p Color cycles | 0.5 10 3
+//@p Color cycles | 0.5 10 3 | number | 0.05 100
 //@p Shape | 0 2 0 | choice: Mandelbrot, Burning ship, Tricorn
 #version 460 core
 #include "lib.glsl"

@@ -1,8 +1,8 @@
 //@ Plasma | Generate
 //@p Palette | 0 9 9 | palette
-//@p Scale | 1 20 5 | log
-//@p Turbulence | 0 4 1
-//@p Color cycles | 0.5 5 1.2
+//@p Scale | 1 20 5 | log | 0.1 200
+//@p Turbulence | 0 4 1 | number | 0 40
+//@p Color cycles | 0.5 5 1.2 | number | 0.05 50
 #version 460 core
 #include "lib.glsl"
 

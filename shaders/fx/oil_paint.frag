@@ -1,7 +1,7 @@
 //@ Oil paint | Stylize
-//@p Brush size | 0.003 0.035 0.012
-//@p Saturation | 0.5 2 1.2
-//@p Canvas relief | 0 1 0.2
+//@p Brush size | 0.003 0.035 0.012 | number | 0.003 0.35
+//@p Saturation | 0.5 2 1.2 | number | 0.05 20
+//@p Canvas relief | 0 1 0.2 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

@@ -1,7 +1,7 @@
 //@ Hue by brightness | Color
-//@p Spin | -3 3 1
+//@p Spin | -3 3 1 | number | -30 30
 //@p Offset | 0 360 0 | deg
-//@p Added saturation | 0 1 0.35
+//@p Added saturation | 0 1 0.35 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

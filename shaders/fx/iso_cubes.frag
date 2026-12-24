@@ -1,6 +1,6 @@
 //@ Isometric cubes | Stylize
-//@p Size | 0.02 0.3 0.08 | log
-//@p Shading | 0 1 0.6
+//@p Size | 0.02 0.3 0.08 | log | 0.002 1.2
+//@p Shading | 0 1 0.6 | number | 0 10
 //@p Rotation | 0 60 0 | deg
 #version 460 core
 #include "lib.glsl"

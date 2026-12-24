@@ -1,7 +1,7 @@
 //@ Pop art grid | Layer
-//@p Columns | 1 6 2 | int
-//@p Rows | 1 6 2 | int
-//@p Color change | 0 1 1
+//@p Columns | 1 6 2 | int | 1 60
+//@p Rows | 1 6 2 | int | 1 60
+//@p Color change | 0 1 1 | number | 0 10
 //@p Flat colors | 0 1 0.7
 //@p Keep whole picture | 0 1 1 | choice: Continue across, Repeat each
 #version 460 core

@@ -1,8 +1,8 @@
 //@ Chroma shift | Glitch
-//@p Distance | 0 0.12 0.015
+//@p Distance | 0 0.12 0.015 | number | 0 1.2
 //@p Angle | 0 360 0 | deg
 //@p Style | 0 1 0 | choice: Straight, From center
-//@p Spectrum smear | 0 1 0
+//@p Spectrum smear | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

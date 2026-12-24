@@ -1,8 +1,8 @@
 //@ Polar coordinates | Distort
 //@p Mode | 0 1 0 | choice: Wrap to circle, Unwrap
 //@p Rotation | 0 360 0 | deg
-//@p Zoom | 0.3 3 1
-//@p Repeats | 1 6 2 | int
+//@p Zoom | 0.3 3 1 | number | 0.03 30
+//@p Repeats | 1 6 2 | int | 1 60
 #version 460 core
 #include "lib.glsl"
 

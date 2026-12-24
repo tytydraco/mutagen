@@ -1,9 +1,9 @@
 //@ Star field | Generate
-//@p Density | 5 80 25 | log
-//@p Brightness | 0.2 3 1.2
-//@p Nebula | 0 1 0.6
+//@p Density | 5 80 25 | log | 0.5 800
+//@p Brightness | 0.2 3 1.2 | number | 0.1 30
+//@p Nebula | 0 1 0.6 | number | 0 10
 //@p Nebula hue | 0 1 0.75 | hue
-//@p Warp speed | 0 1 0
+//@p Warp speed | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

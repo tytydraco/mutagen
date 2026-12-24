@@ -1,8 +1,8 @@
 //@ Orbit web | Generate
-//@p Petals | 2 12 5 | int
+//@p Petals | 2 12 5 | int | 2 120
 //@p Folds | 1 7 4 | int
-//@p Scale | 1.1 2 1.5
-//@p Glow | 0.002 0.04 0.01
+//@p Scale | 1.1 2 1.5 | number | 0.11 20
+//@p Glow | 0.002 0.04 0.01 | number | 0.0005 0.16
 //@p Palette | 0 9 9 | palette
 //@p Phase | 0 1 0.3
 #version 460 core

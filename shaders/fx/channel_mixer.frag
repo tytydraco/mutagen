@@ -1,10 +1,10 @@
 //@ Channel mixer | Color
-//@p Red from green | -1 1 0.4
-//@p Red from blue | -1 1 0
-//@p Green from red | -1 1 0
-//@p Green from blue | -1 1 0.4
-//@p Blue from red | -1 1 0.4
-//@p Blue from green | -1 1 0
+//@p Red from green | -1 1 0.4 | number | -4 10
+//@p Red from blue | -1 1 0 | number | -4 10
+//@p Green from red | -1 1 0 | number | -4 10
+//@p Green from blue | -1 1 0.4 | number | -2 10
+//@p Blue from red | -1 1 0.4 | number | -4 10
+//@p Blue from green | -1 1 0 | number | -4 10
 //@p Preserve brightness | 0 1 1
 #version 460 core
 #include "lib.glsl"

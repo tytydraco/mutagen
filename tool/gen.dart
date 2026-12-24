@@ -49,8 +49,15 @@ void main() {
         };
         if (choices.isNotEmpty && choices.length != nums[1] + 1) fail('choice count: $line');
         final k = switch (kind) { 'int' => 'whole', 'palette' => 'choice', _ => kind };
+        var reach = '';
+        if (parts.length > 3) {
+          final [lo, hi] = parts[3].split(RegExp(r'\s+')).map(double.parse).toList();
+          if (lo > nums[0] || hi < nums[1]) fail('reach is inside the range: $line');
+          if (lo.sign != nums[0].sign) fail('reach crosses zero: $line');
+          reach = ', reach: ($lo, $hi)';
+        }
         params.add('ParamSpec(${q(parts[0])}, ${nums[0]}, ${nums[1]}, ${nums[2]}, '
-            'ParamKind.$k${choices.isEmpty ? '' : ', [${choices.map(q).join(', ')}]'})');
+            'ParamKind.$k${choices.isEmpty ? '' : ', choices: [${choices.map(q).join(', ')}]'}$reach)');
       } else if (line.startsWith('//@blur ')) {
         final p = line.substring(8).trim().split(' ');
         blur = ', blurParam: ${p[0]}, blurScale: ${p[1]}';

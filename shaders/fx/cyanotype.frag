@@ -1,5 +1,5 @@
 //@ Cyanotype | Color
-//@p Depth | 0.5 2 1.1
+//@p Depth | 0.5 2 1.1 | number | 0.05 20
 //@p Paper warmth | 0 1 0.4
 //@p Tea toning | 0 1 0
 //@p Paper mottling | 0 1 0.3

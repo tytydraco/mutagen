@@ -1,6 +1,6 @@
 //@ Sine space | Distort
-//@p Frequency | 0.5 8 2
-//@p Amount | 0 1 0.7
+//@p Frequency | 0.5 8 2 | number | 0.05 80
+//@p Amount | 0 1 0.7 | number | 0 10
 //@p Rotation | 0 360 0 | deg
 //@p Phase | 0 360 0 | deg
 #version 460 core

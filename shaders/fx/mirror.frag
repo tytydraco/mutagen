@@ -1,6 +1,6 @@
 //@ Mirror | Distort
 //@p Angle | 0 360 0 | deg
-//@p Position | -0.5 0.5 0
+//@p Position | -0.5 0.5 0 | number | -1 5
 //@p Both ways | 0 1 0 | choice: No, Yes
 #version 460 core
 #include "lib.glsl"

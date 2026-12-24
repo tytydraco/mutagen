@@ -1,7 +1,7 @@
 //@ Curl flow | Distort
-//@p Strength | 0 0.1 0.03
-//@p Scale | 0.5 14 3 | log
-//@p Smear | 0 1 0.6
+//@p Strength | 0 0.1 0.03 | number | 0 0.4
+//@p Scale | 0.5 14 3 | log | 0.05 140
+//@p Smear | 0 1 0.6 | number | 0 10
 //@passes 6
 #version 460 core
 #include "lib.glsl"

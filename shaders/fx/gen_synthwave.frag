@@ -1,10 +1,10 @@
 //@ Neon horizon | Generate
 //@p Horizon | 0.3 0.8 0.55
-//@p Grid density | 3 30 12
-//@p Sun size | 0 0.5 0.24
+//@p Grid density | 3 30 12 | number | 0.3 300
+//@p Sun size | 0 0.5 0.24 | number | 0 5
 //@p Grid hue | 0 1 0.86 | hue
 //@p Sky hue | 0 1 0.72 | hue
-//@p Glow | 0 1 0.6
+//@p Glow | 0 1 0.6 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

@@ -1,7 +1,7 @@
 //@ Confetti shapes | Generate
-//@p Size | 0.04 0.4 0.13
+//@p Size | 0.04 0.4 0.13 | number | 0.004 1.6
 //@p Hue | 0 1 0.5 | hue
-//@p Hue spread | 0 1 1
+//@p Hue spread | 0 1 1 | number | 0 10
 //@p Background hue | 0 1 0.13 | hue
 //@p Background color | 0 1 0.25
 //@p Density | 0 1 0.8

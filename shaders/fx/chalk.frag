@@ -1,5 +1,5 @@
 //@ Chalk and charcoal | Stylize
-//@p Stroke length | 0.005 0.06 0.02 | log
+//@p Stroke length | 0.005 0.06 0.02 | log | 0.0005 0.6
 //@p Angle | 0 180 45 | deg
 //@p Charcoal | 0 1 0.6
 //@p Chalk | 0 1 0.6

@@ -1,7 +1,7 @@
 //@ Alien map | Color
-//@p Red frequency | 0 5 1
-//@p Green frequency | 0 5 1.4
-//@p Blue frequency | 0 5 0.8
+//@p Red frequency | 0 5 1 | number | 0 50
+//@p Green frequency | 0 5 1.4 | number | 0 50
+//@p Blue frequency | 0 5 0.8 | number | 0 50
 //@p Red phase | 0 360 0 | deg
 //@p Green phase | 0 360 60 | deg
 //@p Blue phase | 0 360 200 | deg

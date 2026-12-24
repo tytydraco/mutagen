@@ -1,7 +1,7 @@
 //@ Gradient map | Color
 //@p Palette | 0 9 0 | palette
-//@p Repeat | 0.5 5 1
-//@p Shift | 0 1 0
+//@p Repeat | 0.5 5 1 | number | 0.05 50
+//@p Shift | 0 1 0 | number | 0 2
 //@p Reverse | 0 1 0 | choice: No, Yes
 //@p Keep original | 0 1 0
 #version 460 core

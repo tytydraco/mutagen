@@ -1,6 +1,6 @@
 //@ Prism curve | Color
-//@p Spread | 0 1 0.4
-//@p Steepness | 1 20 7
+//@p Spread | 0 1 0.4 | number | 0 4
+//@p Steepness | 1 20 7 | number | 1 200
 //@p Center | 0.1 0.9 0.5
 //@p Keep color | 0 1 0.3
 #version 460 core

@@ -1,8 +1,8 @@
 //@ LED wall | Stylize
-//@p Light size | 0.006 0.08 0.018 | log
+//@p Light size | 0.006 0.08 0.018 | log | 0.0006 0.8
 //@p Bulb size | 0.2 1 0.7
-//@p Glow | 0 1 0.4
-//@p Brightness | 0.5 3 1.5
+//@p Glow | 0 1 0.4 | number | 0 10
+//@p Brightness | 0.5 3 1.5 | number | 0.125 30
 #version 460 core
 #include "lib.glsl"
 

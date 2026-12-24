@@ -1,7 +1,7 @@
 //@ Channel gamma | Color
-//@p Red | 0.25 4 0.7
-//@p Green | 0.25 4 1
-//@p Blue | 0.25 4 1.5
+//@p Red | 0.25 4 0.7 | number | 0.025 40
+//@p Green | 0.25 4 1 | number | 0.0625 40
+//@p Blue | 0.25 4 1.5 | number | 0.125 40
 //@p S-curve | 0 1 0.3
 #version 460 core
 #include "lib.glsl"

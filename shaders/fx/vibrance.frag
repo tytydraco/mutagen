@@ -1,5 +1,5 @@
 //@ Vibrance | Color
-//@p Vibrance | -1 3 1.2
+//@p Vibrance | -1 3 1.2 | number | -10 30
 //@p Protect vivid colors | 0 1 0.7
 #version 460 core
 #include "lib.glsl"

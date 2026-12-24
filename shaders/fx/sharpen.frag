@@ -1,5 +1,5 @@
 //@ Unsharp mask | Blur and light
-//@p Radius | 0.001 0.08 0.006 | log
+//@p Radius | 0.001 0.08 0.006 | log | 0.001 0.8
 //@p Amount | 0 6 1.5
 //@p Threshold | 0 0.2 0
 //@blur 0 1

@@ -1,6 +1,6 @@
 //@ Elastic bands | Distort
-//@p Amount | 0 1 0.6
-//@p Bands | 0.5 12 3
+//@p Amount | 0 1 0.6 | number | 0 10
+//@p Bands | 0.5 12 3 | number | 0.05 120
 //@p Angle | 0 180 0 | deg
 //@p Phase | 0 360 0 | deg
 #version 460 core

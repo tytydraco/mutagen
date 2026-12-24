@@ -1,7 +1,7 @@
 //@ Transformed copy | Layer
-//@p Move X | -1 1 0.08
-//@p Move Y | -1 1 0
-//@p Zoom | 0.3 3 1
+//@p Move X | -1 1 0.08 | number | -10 10
+//@p Move Y | -1 1 0 | number | -10 10
+//@p Zoom | 0.3 3 1 | number | 0.03 12
 //@p Rotation | 0 360 0 | deg
 //@p Flip | 0 3 0 | choice: None, Horizontal, Vertical, Both
 //@p Hue | 0 360 0 | deg

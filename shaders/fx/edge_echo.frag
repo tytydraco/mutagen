@@ -1,8 +1,8 @@
 //@ Edge echo | Glitch
-//@p Repeats | 1 12 5 | int
-//@p Distance | 0.005 0.1 0.025
+//@p Repeats | 1 12 5 | int | 1 120
+//@p Distance | 0.005 0.1 0.025 | number | 0.0005 1
 //@p Direction | 0 360 45 | deg
-//@p Hue travel | 0 2 0.8
+//@p Hue travel | 0 2 0.8 | number | 0 20
 //@p Background | 0 1 0.6
 #version 460 core
 #include "lib.glsl"

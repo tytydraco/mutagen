@@ -1,8 +1,8 @@
 //@ Water drops | Texture
-//@p Size | 0.03 0.4 0.12 | log
+//@p Size | 0.03 0.4 0.12 | log | 0.003 4
 //@p Coverage | 0.2 0.9 0.5
-//@p Refraction | 0 0.2 0.06
-//@p Shine | 0 1 0.7
+//@p Refraction | 0 0.2 0.06 | number | 0 2
+//@p Shine | 0 1 0.7 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

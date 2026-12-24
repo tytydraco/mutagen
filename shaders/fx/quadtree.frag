@@ -1,6 +1,6 @@
 //@ Quadtree | Stylize
-//@p Largest block | 0.1 0.6 0.35
-//@p Detail | 0.02 0.4 0.12
+//@p Largest block | 0.1 0.6 0.35 | number | 0.01 6
+//@p Detail | 0.02 0.4 0.12 | number | 0.01 0.8
 //@p Outline | 0 1 0.4
 //@p Levels | 2 6 5 | int
 #version 460 core

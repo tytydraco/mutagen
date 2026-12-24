@@ -2,7 +2,7 @@
 //@p Blobs | 2 16 9 | int
 //@p Size | 0.03 0.3 0.12
 //@p Palette | 0 9 8 | palette
-//@p Bands | 0 8 0 | int
+//@p Bands | 0 8 0 | int | 0 80
 //@p Softness | 0 1 0.4
 #version 460 core
 #include "lib.glsl"

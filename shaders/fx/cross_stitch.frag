@@ -1,8 +1,8 @@
 //@ Cross stitch | Stylize
-//@p Stitch size | 0.008 0.08 0.02 | log
+//@p Stitch size | 0.008 0.08 0.02 | log | 0.0008 0.8
 //@p Thread width | 0.1 0.6 0.32
 //@p Fabric brightness | 0 1 0.9
-//@p Color steps | 2 16 7 | int
+//@p Color steps | 2 16 7 | int | 2 160
 #version 460 core
 #include "lib.glsl"
 

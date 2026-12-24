@@ -1,8 +1,8 @@
 //@ Pixelate | Stylize
-//@p Size | 0.005 0.2 0.03 | log
+//@p Size | 0.005 0.2 0.03 | log | 0.00125 2
 //@p Shape | 0 2 0 | choice: Square, Tall, Diamond
-//@p Bevel | 0 1 0
-//@p Color steps | 2 32 32 | int
+//@p Bevel | 0 1 0 | number | 0 10
+//@p Color steps | 2 32 32 | int | 2 128
 #version 460 core
 #include "lib.glsl"
 

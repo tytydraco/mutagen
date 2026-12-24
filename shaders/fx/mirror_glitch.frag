@@ -1,9 +1,9 @@
 //@ Mirror strips | Glitch
-//@p Strips | 2 40 10 | int
+//@p Strips | 2 40 10 | int | 2 400
 //@p Chance | 0 1 0.6
-//@p Zoom change | 0 1 0.3
+//@p Zoom change | 0 1 0.3 | number | 0 10
 //@p Angle | 0 180 0 | deg
-//@p Hue change | 0 1 0
+//@p Hue change | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

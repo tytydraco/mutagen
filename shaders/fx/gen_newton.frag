@@ -1,9 +1,9 @@
 //@ Newton fractal | Generate
-//@p Roots | 3 7 3 | int
-//@p Zoom | 0.3 8 1 | log
-//@p Relaxation | 0.5 1.9 1
+//@p Roots | 3 7 3 | int | 3 70
+//@p Zoom | 0.3 8 1 | log | 0.03 80
+//@p Relaxation | 0.5 1.9 1 | number | 0.05 19
 //@p Palette | 0 9 2 | palette
-//@p Shading | 0 1 0.8
+//@p Shading | 0 1 0.8 | number | 0 4
 //@p Rotation | 0 360 0 | deg
 #version 460 core
 #include "lib.glsl"

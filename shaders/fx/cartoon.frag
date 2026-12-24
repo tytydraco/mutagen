@@ -1,9 +1,9 @@
 //@ Cartoon | Stylize
-//@p Outline size | 0.001 0.012 0.003 | log
-//@p Outline strength | 0 6 3
-//@p Color steps | 2 12 5 | int
-//@p Saturation | 0.5 2.5 1.5
-//@p Smoothing | 0.001 0.03 0.006
+//@p Outline size | 0.001 0.012 0.003 | log | 0.00025 0.12
+//@p Outline strength | 0 6 3 | number | 0 60
+//@p Color steps | 2 12 5 | int | 2 120
+//@p Saturation | 0.5 2.5 1.5 | number | 0.05 5
+//@p Smoothing | 0.001 0.03 0.006 | number | 0.001 0.3
 //@blur 4 1
 #version 460 core
 #define BLUR

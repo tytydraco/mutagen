@@ -1,7 +1,7 @@
 //@ Multiple exposure | Layer
-//@p Second zoom | 0.4 3 1.6
+//@p Second zoom | 0.4 3 1.6 | number | 0.04 30
 //@p Second angle | 0 360 90 | deg
-//@p Third zoom | 0.4 3 2.4
+//@p Third zoom | 0.4 3 2.4 | number | 0.04 30
 //@p Third angle | 0 360 200 | deg
 //@p Mix | 0 2 0 | choice: Screen, Multiply, Difference
 //@p Tint apart | 0 1 0.4

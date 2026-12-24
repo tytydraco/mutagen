@@ -1,8 +1,8 @@
 //@ Zoom blur | Blur and light
-//@p Strength | 0.02 1 0.25
+//@p Strength | 0.02 1 0.25 | number | 0.002 10
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
-//@p Brighten | 0 1 0
+//@p Brighten | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

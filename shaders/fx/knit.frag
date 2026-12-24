@@ -1,8 +1,8 @@
 //@ Knitted wool | Texture
-//@p Stitch size | 0.01 0.1 0.028 | log
-//@p Relief | 0 1 0.7
-//@p Fuzz | 0 1 0.4
-//@p Color steps | 2 24 10 | int
+//@p Stitch size | 0.01 0.1 0.028 | log | 0.001 1
+//@p Relief | 0 1 0.7 | number | 0 10
+//@p Fuzz | 0 1 0.4 | number | 0 10
+//@p Color steps | 2 24 10 | int | 2 240
 #version 460 core
 #include "lib.glsl"
 

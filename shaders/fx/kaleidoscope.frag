@@ -1,8 +1,8 @@
 //@ Kaleidoscope | Distort
-//@p Segments | 2 24 6 | int
+//@p Segments | 2 24 6 | int | 2 240
 //@p Rotation | 0 360 0 | deg
 //@p Source rotation | 0 360 30 | deg
-//@p Zoom | 0.3 3 1
+//@p Zoom | 0.3 3 1 | number | 0.03 12
 //@p Source X | 0 1 0.5
 //@p Source Y | 0 1 0.5
 #version 460 core

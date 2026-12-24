@@ -1,6 +1,6 @@
 //@ Circuit board | Generate
-//@p Size | 0.03 0.3 0.08 | log
-//@p Track width | 0.04 0.3 0.12
+//@p Size | 0.03 0.3 0.08 | log | 0.003 1.2
+//@p Track width | 0.04 0.3 0.12 | number | 0.004 1.2
 //@p Board hue | 0 1 0.42 | hue
 //@p Track hue | 0 1 0.13 | hue
 //@p Pads | 0 1 0.5

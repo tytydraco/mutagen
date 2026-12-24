@@ -32,6 +32,12 @@ class SettingsPage extends StatelessWidget {
                 builder: (context, _) {
                   final s = session;
                   return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+                    const SectionTitle('Slider range',
+                        help: 'Lets sliders for sizes, strengths and counts go past their usual limits, '
+                            'up to a safe outer limit. Values past the usual limit show in pink. '
+                            'Percentages and full turns stay as they are.'),
+                    _segments([for (final r in SliderRange.values) (r, r.label)], s.sliderRange,
+                        (v) => s.change(() => s.sliderRange = v)),
                     const SectionTitle('Guide lines', help: 'Shown over the picture, never saved into it.'),
                     _segments([for (final g in Guides.values) (g, g.label)], s.guides,
                         (v) => s.change(() => s.guides = v)),

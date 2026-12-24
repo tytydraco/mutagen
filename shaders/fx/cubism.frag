@@ -1,9 +1,9 @@
 //@ Cubism | Stylize
-//@p Tile size | 0.03 0.4 0.12
-//@p Spin | 0 1 0.5
-//@p Scatter | 0 1 0.5
+//@p Tile size | 0.03 0.4 0.12 | number | 0.003 4
+//@p Spin | 0 1 0.5 | number | 0 10
+//@p Scatter | 0 1 0.5 | number | 0 10
 //@p Layers | 1 6 4 | int
-//@p Edge shading | 0 1 0.3
+//@p Edge shading | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

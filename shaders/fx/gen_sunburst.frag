@@ -1,6 +1,6 @@
 //@ Sunburst | Generate
-//@p Rays | 3 60 16 | int
-//@p Twist | -4 4 0
+//@p Rays | 3 60 16 | int | 3 600
+//@p Twist | -4 4 0 | number | -40 40
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 //@p Hue 1 | 0 1 0.08 | hue

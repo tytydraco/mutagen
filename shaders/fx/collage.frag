@@ -1,9 +1,9 @@
 //@ Collage strips | Layer
-//@p Strips | 2 30 8 | int
+//@p Strips | 2 30 8 | int | 2 300
 //@p Angle | 0 180 0 | deg
-//@p Zoom variety | 0 1 0.6
-//@p Rotation variety | 0 1 0.2
-//@p Color variety | 0 1 0.3
+//@p Zoom variety | 0 1 0.6 | number | 0 10
+//@p Rotation variety | 0 1 0.2 | number | 0 10
+//@p Color variety | 0 1 0.3 | number | 0 10
 //@p Edge shadow | 0 1 0.5
 #version 460 core
 #include "lib.glsl"

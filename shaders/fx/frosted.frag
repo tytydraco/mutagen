@@ -1,6 +1,6 @@
 //@ Frosted glass | Distort
-//@p Spread | 0 0.15 0.025
-//@p Grain size | 0.001 0.03 0.002 | log
+//@p Spread | 0 0.15 0.025 | number | 0 1.5
+//@p Grain size | 0.001 0.03 0.002 | log | 0.0001 0.3
 //@p Direction | 0 2 0 | choice: Both, Horizontal, Vertical
 #version 460 core
 #include "lib.glsl"

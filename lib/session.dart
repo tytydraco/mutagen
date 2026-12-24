@@ -12,6 +12,18 @@ import 'engine/renderer.dart';
 import 'engine/sample.dart';
 import 'platform/platform.dart' as platform;
 
+/// How far sliders without a natural limit go, times their usual range.
+enum SliderRange {
+  usual('Usual', 1),
+  x2('2×', 2),
+  x4('4×', 4),
+  x10('10×', 10);
+
+  const SliderRange(this.label, this.stretch);
+  final String label;
+  final double stretch;
+}
+
 /// An opened, blank or flattened picture, before any canvas or filter.
 class Picture {
   const Picture(this.file, {this.longSide = Session.maxLongSide, this.isBlank = false});
@@ -86,6 +98,7 @@ class Session extends ChangeNotifier {
   GalleryView choiceView = GalleryView.carousel;
   PreviewQuality quality = PreviewQuality.normal;
   Guides guides = Guides.none;
+  SliderRange sliderRange = SliderRange.usual;
   bool saveAsJpeg = false;
   int jpegQuality = 92;
   double saveScale = 1;
@@ -174,6 +187,7 @@ class Session extends ChangeNotifier {
     view = GalleryView.values.asNameMap()[j['view']] ?? view;
     choiceView = GalleryView.values.asNameMap()[j['choiceView']] ?? choiceView;
     quality = PreviewQuality.values.asNameMap()[j['quality']] ?? quality;
+    sliderRange = SliderRange.values.asNameMap()[j['sliderRange']] ?? sliderRange;
     guides = Guides.values.asNameMap()[j['guides']] ?? guides;
     saveAsJpeg = j['jpeg'] == true;
     jpegQuality = (j['jpegQuality'] as int? ?? jpegQuality).clamp(1, 100);
@@ -206,6 +220,7 @@ class Session extends ChangeNotifier {
       'choiceView': choiceView.name,
       'quality': quality.name,
       'guides': guides.name,
+      'sliderRange': sliderRange.name,
       'jpeg': saveAsJpeg,
       'jpegQuality': jpegQuality,
       'saveScale': saveScale,

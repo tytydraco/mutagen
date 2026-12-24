@@ -1,8 +1,8 @@
 //@ HDR tone | Color
-//@p Radius | 0.01 0.2 0.07
-//@p Strength | 0 1.5 0.8
-//@p Detail | 0 4 1.5
-//@p Saturation | 0 2.5 1.3
+//@p Radius | 0.01 0.2 0.07 | number | 0.005 2
+//@p Strength | 0 1.5 0.8 | number | 0 15
+//@p Detail | 0 4 1.5 | number | 0 40
+//@p Saturation | 0 2.5 1.3 | number | 0 25
 //@blur 0 1
 #version 460 core
 #define BLUR

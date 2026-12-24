@@ -1,8 +1,8 @@
 //@ Fish scales | Stylize
-//@p Size | 0.015 0.2 0.05 | log
-//@p Shading | 0 1 0.5
+//@p Size | 0.015 0.2 0.05 | log | 0.0015 2
+//@p Shading | 0 1 0.5 | number | 0 10
 //@p Outline | 0 1 0.3
-//@p Hue variation | 0 1 0.1
+//@p Hue variation | 0 1 0.1 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

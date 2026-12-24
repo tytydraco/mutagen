@@ -1,8 +1,8 @@
 //@ Opponent colors | Color
-//@p Warm to cool | -2 2 1
-//@p Green to magenta | -2 2 -1
+//@p Warm to cool | -2 2 1 | number | -20 20
+//@p Green to magenta | -2 2 -1 | number | -20 20
 //@p Swap axes | 0 1 0
-//@p Brightness from color | -1 1 0
+//@p Brightness from color | -1 1 0 | number | -4 4
 #version 460 core
 #include "lib.glsl"
 

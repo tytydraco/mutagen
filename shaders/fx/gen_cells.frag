@@ -1,8 +1,8 @@
 //@ Cells | Generate
-//@p Scale | 2 40 8 | log
+//@p Scale | 2 40 8 | log | 0.2 400
 //@p Style | 0 3 0 | choice: Bubbles, Cracks, Flat, Ridges
 //@p Palette | 0 9 1 | palette
-//@p Contrast | 0.5 3 1.2
+//@p Contrast | 0.5 3 1.2 | number | 0.25 30
 #version 460 core
 #include "lib.glsl"
 

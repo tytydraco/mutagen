@@ -1,5 +1,5 @@
 //@ Motion blur | Blur and light
-//@p Length | 0.01 0.6 0.12
+//@p Length | 0.01 0.6 0.12 | number | 0.005 6
 //@p Angle | 0 360 30 | deg
 //@p Trail | 0 1 0
 #version 460 core

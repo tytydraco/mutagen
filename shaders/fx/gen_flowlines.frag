@@ -1,7 +1,7 @@
 //@ Flow lines | Generate
-//@p Scale | 0.5 8 1.8 | log
-//@p Lines | 5 80 28
-//@p Swirl | 0 4 1.5
+//@p Scale | 0.5 8 1.8 | log | 0.05 80
+//@p Lines | 5 80 28 | number | 0.5 800
+//@p Swirl | 0 4 1.5 | number | 0 40
 //@p Palette | 0 9 8 | palette
 //@p Thickness | 0.1 0.9 0.4
 #version 460 core

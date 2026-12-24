@@ -1,9 +1,9 @@
 //@ Mosaic | Stylize
-//@p Cells | 3 90 28 | log
+//@p Cells | 3 90 28 | log | 0.3 900
 //@p Grout | 0 0.3 0.05
 //@p Grout brightness | 0 1 0.05
-//@p Irregularity | 0 1 0.9
-//@p Light | 0 1 0.2
+//@p Irregularity | 0 1 0.9 | number | 0 10
+//@p Light | 0 1 0.2 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

@@ -1,7 +1,7 @@
 //@ Fog | Blur and light
 //@p Density | 0 1 0.5
-//@p Height | 0 1 0.5
-//@p Scale | 0.5 8 2 | log
+//@p Height | 0 1 0.5 | number | 0 10
+//@p Scale | 0.5 8 2 | log | 0.05 80
 //@p Hue | 0 1 0.6 | hue
 //@p Tint | 0 1 0.1
 #version 460 core

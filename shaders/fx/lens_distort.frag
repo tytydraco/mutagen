@@ -1,8 +1,8 @@
 //@ Lens distortion | Distort
-//@p Barrel | -1 1.5 0.5
+//@p Barrel | -1 1.5 0.5 | number | -10 15
 //@p Edge | -1 1 0
-//@p Zoom | 0.4 2 1
-//@p Color fringe | 0 1 0.15
+//@p Zoom | 0.4 2 1 | number | 0.04 20
+//@p Color fringe | 0 1 0.15 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

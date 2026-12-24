@@ -1,10 +1,10 @@
 //@ Channel slip | Glitch
-//@p Red move | 0 0.5 0.06
-//@p Green move | 0 0.5 0
-//@p Blue move | 0 0.5 0.06
-//@p Red zoom | 0.7 1.5 1
-//@p Blue zoom | 0.7 1.5 1.06
-//@p Spin apart | -45 45 0 | deg
+//@p Red move | 0 0.5 0.06 | number | 0 5
+//@p Green move | 0 0.5 0 | number | 0 5
+//@p Blue move | 0 0.5 0.06 | number | 0 5
+//@p Red zoom | 0.7 1.5 1 | number | 0.07 15
+//@p Blue zoom | 0.7 1.5 1.06 | number | 0.07 15
+//@p Spin apart | -45 45 0 | deg | -450 450
 #version 460 core
 #include "lib.glsl"
 

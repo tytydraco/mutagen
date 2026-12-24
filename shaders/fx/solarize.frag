@@ -1,7 +1,7 @@
 //@ Solarize | Color
 //@p Threshold | 0.1 0.9 0.5
 //@p Softness | 0 0.5 0.1
-//@p Boost | 0.5 2.5 1.4
+//@p Boost | 0.5 2.5 1.4 | number | 0.25 25
 #version 460 core
 #include "lib.glsl"
 

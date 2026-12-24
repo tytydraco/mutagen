@@ -10,6 +10,7 @@ filter then shows up in the list and in the tests.
     //@p Size | 0.01 1 0.1 | log       finer control at small values
     //@p Count | 1 9 3 | int
     //@p Style | 0 1 0 | choice: Soft, Hard
+    //@p Zoom | 0.5 4 1 | number | 0.05 40    may be stretched to 0.05..40
     //@p Colors | 0 9 0 | palette      use palette(id, 0..1)
     #version 460 core
     #include "lib.glsl"
@@ -22,6 +23,10 @@ filter then shows up in the list and in the tests.
 - Settings arrive in order as `p0` to `p11`. `SEED` is the random seed.
 - Express lengths as fractions of the short side, with `C`, `U` and `L` from
   `lib.glsl`, so that thumbnails and exports match.
+- The last field is for the slider range in Settings, which lets people go past
+  the usual minimum and maximum. Give the furthest values that still do something
+  and don't leave a blank picture. Without it, the usual range is final. Loops
+  need a fixed length, so that no value can freeze the device.
 - For a blurred copy of the picture, add `//@blur <setting number> <scale>` and
   `#define BLUR` before the include, then read it with `blr(uv)`.
 - `//@passes 8` runs the shader on its own output; `uPass.x` is the pass number.

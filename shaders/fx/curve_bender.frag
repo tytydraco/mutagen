@@ -1,8 +1,8 @@
 //@ Curve bender | Color
-//@p Waves | 0.5 6 1.5
-//@p Bend | 0 1 0.6
+//@p Waves | 0.5 6 1.5 | number | 0.05 60
+//@p Bend | 0 1 0.6 | number | 0 10
 //@p Phase | 0 360 0 | deg
-//@p Channel spread | 0 1 0.15
+//@p Channel spread | 0 1 0.15 | number | 0 2
 #version 460 core
 #include "lib.glsl"
 

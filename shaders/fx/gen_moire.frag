@@ -1,8 +1,8 @@
 //@ Moire rings | Generate
-//@p Rings | 5 120 40 | log
-//@p Separation | 0 0.8 0.2
-//@p Sources | 2 5 2 | int
-//@p Sharpness | 0 1 0.6
+//@p Rings | 5 120 40 | log | 1.25 1200
+//@p Separation | 0 0.8 0.2 | number | 0 8
+//@p Sources | 2 5 2 | int | 2 50
+//@p Sharpness | 0 1 0.6 | number | 0 10
 //@p Palette | 0 9 7 | palette
 #version 460 core
 #include "lib.glsl"

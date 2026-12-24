@@ -1,7 +1,7 @@
 //@ Melt | Distort
-//@p Drip | 0 0.8 0.25
-//@p Drip width | 1 40 10 | log
-//@p Bright melts more | -1 1 0.5
+//@p Drip | 0 0.8 0.25 | number | 0 8
+//@p Drip width | 1 40 10 | log | 0.1 400
+//@p Bright melts more | -1 1 0.5 | number | -10 10
 //@p Direction | 0 360 90 | deg
 #version 460 core
 #include "lib.glsl"

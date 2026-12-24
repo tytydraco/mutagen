@@ -1,5 +1,5 @@
 //@ Truchet maze | Generate
-//@p Size | 0.02 0.4 0.1 | log
+//@p Size | 0.02 0.4 0.1 | log | 0.005 1.6
 //@p Line width | 0.05 0.9 0.35
 //@p Style | 0 1 0 | choice: Curves, Diagonals
 //@p Hue | 0 1 0.13 | hue

@@ -1,10 +1,10 @@
 //@ Picture in a shape | Layer
 //@p Shape | 0 5 0 | choice: Circle, Square, Triangle, Star, Heart, Hexagon
-//@p Size | 0.1 1 0.6
+//@p Size | 0.1 1 0.6 | number | 0.1 2
 //@p Rotation | 0 360 0 | deg
-//@p Inside zoom | 0.3 4 1.6
+//@p Inside zoom | 0.3 4 1.6 | number | 0.03 40
 //@p Inside hue | 0 360 180 | deg
-//@p Repeat | 1 8 1 | int
+//@p Repeat | 1 8 1 | int | 1 80
 //@p Outside darkness | 0 1 0.2
 #version 460 core
 #include "lib.glsl"

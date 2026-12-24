@@ -1,7 +1,7 @@
 //@ Hexagon mirror tiles | Distort
-//@p Size | 0.1 1.2 0.4
+//@p Size | 0.1 1.2 0.4 | number | 0.01 2.4
 //@p Rotation | 0 360 0 | deg
-//@p Source zoom | 0.3 3 1
+//@p Source zoom | 0.3 3 1 | number | 0.03 12
 //@p Source X | 0 1 0.5
 //@p Source Y | 0 1 0.5
 #version 460 core

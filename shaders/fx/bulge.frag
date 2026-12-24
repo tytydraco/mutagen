@@ -1,6 +1,6 @@
 //@ Bulge and pinch | Distort
-//@p Amount | -1 1 0.5
-//@p Radius | 0.1 1.2 0.5
+//@p Amount | -1 1 0.5 | number | -10 10
+//@p Radius | 0.1 1.2 0.5 | number | 0.1 12
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 #version 460 core

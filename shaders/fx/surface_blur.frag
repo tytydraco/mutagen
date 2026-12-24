@@ -1,7 +1,7 @@
 //@ Surface blur | Blur and light
-//@p Radius | 0.003 0.05 0.015
+//@p Radius | 0.003 0.05 0.015 | number | 0.003 0.5
 //@p Edge threshold | 0.02 0.6 0.15
-//@p Saturation | 0 2 1.1
+//@p Saturation | 0 2 1.1 | number | 0 20
 #version 460 core
 #include "lib.glsl"
 

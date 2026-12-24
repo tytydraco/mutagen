@@ -1,8 +1,8 @@
 //@ Crystal facets | Distort
-//@p Facets | 2 40 9 | log
-//@p Refraction | 0 1 0.35
-//@p Facet light | 0 1 0.3
-//@p Spin | 0 1 0
+//@p Facets | 2 40 9 | log | 0.2 400
+//@p Refraction | 0 1 0.35 | number | 0 10
+//@p Facet light | 0 1 0.3 | number | 0 10
+//@p Spin | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

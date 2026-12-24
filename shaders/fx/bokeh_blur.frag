@@ -1,6 +1,6 @@
 //@ Lens blur | Blur and light
-//@p Radius | 0.003 0.08 0.025
-//@p Highlight pop | 0 8 3
+//@p Radius | 0.003 0.08 0.025 | number | 0.003 0.8
+//@p Highlight pop | 0 8 3 | number | 0 80
 //@p Blades | 0 8 6 | int
 #version 460 core
 #include "lib.glsl"

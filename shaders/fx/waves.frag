@@ -1,8 +1,8 @@
 //@ Waves | Distort
 //@p Horizontal amount | 0 0.2 0.04
 //@p Horizontal wavelength | 0.02 1 0.25
-//@p Vertical amount | 0 0.2 0.04
-//@p Vertical wavelength | 0.02 1 0.25
+//@p Vertical amount | 0 0.2 0.04 | number | 0 2
+//@p Vertical wavelength | 0.02 1 0.25 | number | 0.002 10
 //@p Phase | 0 360 0 | deg
 //@p Shape | 0 2 0 | choice: Sine, Triangle, Square
 #version 460 core

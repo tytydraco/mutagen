@@ -9,12 +9,27 @@ import 'filters.g.dart';
 enum ParamKind { number, log, whole, deg, hue, choice }
 
 class ParamSpec {
-  const ParamSpec(this.name, this.min, this.max, this.def, this.kind, [this.choices = const []]);
+  const ParamSpec(this.name, this.min, this.max, this.def, this.kind, {this.choices = const [], this.reach});
 
   final String name;
   final double min, max, def;
   final ParamKind kind;
   final List<String> choices;
+
+  /// The furthest that [stretched] can take the range, or null if it is final.
+  final (double, double)? reach;
+
+  double get lowest => reach?.$1 ?? min;
+  double get highest => reach?.$2 ?? max;
+
+  bool isUsual(double v) => v >= min - 1e-9 && v <= max + 1e-9;
+
+  /// The same setting with a range [k] times as wide, as far as it can go. A
+  /// value never changes sign: a range that starts above zero gets closer to it.
+  ParamSpec stretched(double k) => reach == null || k == 1
+      ? this
+      : ParamSpec(name, math.max(lowest, min < 0 ? min * k : min / k), math.min(highest, max * k), def, kind,
+          reach: reach);
 
   bool get isDiscrete => kind == ParamKind.whole || kind == ParamKind.choice;
 

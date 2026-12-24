@@ -1,7 +1,7 @@
 //@ Flow along color | Distort
-//@p Strength | 0 0.05 0.015
-//@p Swirl | 0 1 1
-//@p Smoothness | 0.004 0.06 0.015
+//@p Strength | 0 0.05 0.015 | number | 0 0.5
+//@p Swirl | 0 1 1 | number | 0 10
+//@p Smoothness | 0.004 0.06 0.015 | number | 0.004 0.6
 //@blur 2 1
 //@passes 10
 #version 460 core

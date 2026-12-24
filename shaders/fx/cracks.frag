@@ -1,7 +1,7 @@
 //@ Cracked paint | Texture
-//@p Cracks | 2 30 9 | log
-//@p Width | 0.005 0.15 0.035
-//@p Depth | 0 1 0.8
+//@p Cracks | 2 30 9 | log | 0.2 300
+//@p Width | 0.005 0.15 0.035 | number | 0.00125 1.5
+//@p Depth | 0 1 0.8 | number | 0 10
 //@p Peeling | 0 1 0.3
 #version 460 core
 #include "lib.glsl"

@@ -1,9 +1,9 @@
 //@ Aurora | Generate
 //@p Hue | 0 1 0.4 | hue
-//@p Hue spread | 0 1 0.35
+//@p Hue spread | 0 1 0.35 | number | 0 10
 //@p Curtains | 1 6 3 | int
-//@p Height | 0.1 1.2 0.6
-//@p Brightness | 0.3 2 1
+//@p Height | 0.1 1.2 0.6 | number | 0.01 12
+//@p Brightness | 0.3 2 1 | number | 0.03 20
 #version 460 core
 #include "lib.glsl"
 

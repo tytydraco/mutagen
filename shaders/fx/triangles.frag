@@ -1,6 +1,6 @@
 //@ Triangle mosaic | Stylize
-//@p Size | 0.015 0.35 0.07 | log
-//@p Shading | 0 1 0.2
+//@p Size | 0.015 0.35 0.07 | log | 0.0015 3.5
+//@p Shading | 0 1 0.2 | number | 0 10
 //@p Rotation | 0 60 0 | deg
 #version 460 core
 #include "lib.glsl"

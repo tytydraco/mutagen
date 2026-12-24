@@ -8,6 +8,9 @@ import 'filter.dart';
 /// How many filters one picture can have.
 const maxFilters = 24;
 
+/// The size of the pattern that limits where a filter shows.
+const maskScaleSpec = ParamSpec('Scale', 0.5, 20, 4, ParamKind.number, reach: (0.1, 200));
+
 /// One filter with its settings, and how its result blends over its input.
 @immutable
 class Gene {
@@ -77,7 +80,7 @@ class Gene {
       );
 
   /// The same filter, used the same way, with settings drawn around its
-  /// defaults.
+  /// defaults and within their usual range.
   Gene randomized(math.Random rng) {
     double pick(ParamSpec p) {
       if (p.isDiscrete || p.wraps || rng.nextDouble() < 0.3) return p.fromSlider(rng.nextDouble());
@@ -111,7 +114,7 @@ class Gene {
       };
 
   /// Returns null when the filter no longer exists. Values are matched by
-  /// position; missing or out-of-range ones fall back into the valid range.
+  /// position; missing ones get their default, and none goes past its furthest limit.
   static Gene? fromJson(Map<String, dynamic> j) {
     final spec = filterById[j['f']];
     if (spec == null) return null;
@@ -121,7 +124,7 @@ class Gene {
       filterId: spec.id,
       values: [
         for (final (i, p) in spec.params.indexed)
-          i < v.length ? v[i].toDouble().clamp(p.min, p.max) : p.def,
+          i < v.length ? v[i].toDouble().clamp(p.lowest, p.highest) : p.def,
       ],
       seed: n('s', 1),
       opacity: n('o', 1).clamp(0, 1),
@@ -129,7 +132,7 @@ class Gene {
       mask: MaskKind.values.asNameMap()[j['m']] ?? MaskKind.none,
       maskPosition: n('mp', 0.5),
       maskSoftness: n('ms', 0.15),
-      maskScale: n('mc', 4),
+      maskScale: n('mc', maskScaleSpec.def).clamp(maskScaleSpec.lowest, maskScaleSpec.highest),
       maskAngle: n('ma', 0),
       maskInvert: j['mi'] == true,
       affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,

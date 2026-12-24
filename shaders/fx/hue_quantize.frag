@@ -1,8 +1,8 @@
 //@ Quantize hues | Color
-//@p Hues | 2 12 4 | int
+//@p Hues | 2 12 4 | int | 2 120
 //@p Offset | 0 1 0 | hue
-//@p Saturation | 0 2 1.3
-//@p Brightness steps | 2 16 8 | int
+//@p Saturation | 0 2 1.3 | number | 0 8
+//@p Brightness steps | 2 16 8 | int | 2 160
 #version 460 core
 #include "lib.glsl"
 

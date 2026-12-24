@@ -1,8 +1,8 @@
 //@ Light leak | Blur and light
 //@p Hue | 0 1 0.04 | hue
-//@p Hue spread | 0 0.4 0.12
-//@p Strength | 0 1.5 0.8
-//@p Size | 0.2 1.5 0.7
+//@p Hue spread | 0 0.4 0.12 | number | 0 4
+//@p Strength | 0 1.5 0.8 | number | 0 15
+//@p Size | 0.2 1.5 0.7 | number | 0.05 15
 //@p Angle | 0 360 20 | deg
 #version 460 core
 #include "lib.glsl"

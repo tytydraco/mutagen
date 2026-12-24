@@ -1,6 +1,6 @@
 //@ Hue wave | Color
-//@p Waves | 0.5 8 2
-//@p Strength | 0 1 0.35
+//@p Waves | 0.5 8 2 | number | 0.05 80
+//@p Strength | 0 1 0.35 | number | 0 10
 //@p Angle | 0 360 30 | deg
 //@p Phase | 0 360 0 | deg
 #version 460 core

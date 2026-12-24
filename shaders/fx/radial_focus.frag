@@ -1,9 +1,9 @@
 //@ Radial focus | Blur and light
-//@p Blur | 0.004 0.08 0.025
+//@p Blur | 0.004 0.08 0.025 | number | 0.004 0.8
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 //@p Clear size | 0 0.8 0.2
-//@p Falloff | 0.02 0.8 0.3
+//@p Falloff | 0.02 0.8 0.3 | number | 0.01 3.2
 //@p Darken | 0 1 0.2
 //@blur 0 1
 #version 460 core

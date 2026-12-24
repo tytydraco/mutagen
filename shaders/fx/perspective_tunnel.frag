@@ -1,7 +1,7 @@
 //@ Tunnel | Distort
-//@p Depth | 0.05 1.5 0.3
-//@p Spin | -2 2 0.3
-//@p Repeats | 1 8 2 | int
+//@p Depth | 0.05 1.5 0.3 | number | 0.025 15
+//@p Spin | -2 2 0.3 | number | -20 20
+//@p Repeats | 1 8 2 | int | 1 80
 //@p Fog | 0 1 0.5
 //@p Shape | 0 1 0 | choice: Round, Square
 #version 460 core

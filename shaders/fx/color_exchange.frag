@@ -1,8 +1,8 @@
 //@ Color exchange | Color
 //@p From hue | 0 1 0.6 | hue
 //@p To hue | 0 1 0.95 | hue
-//@p Range | 0.03 0.5 0.15
-//@p Saturation | 0 2 1.1
+//@p Range | 0.03 0.5 0.15 | number | 0.03 1
+//@p Saturation | 0 2 1.1 | number | 0 4
 #version 460 core
 #include "lib.glsl"
 

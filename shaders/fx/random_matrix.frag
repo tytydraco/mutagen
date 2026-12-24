@@ -1,7 +1,7 @@
 //@ Random color mix | Color
-//@p Strength | 0 1.5 0.7
+//@p Strength | 0 1.5 0.7 | number | 0 15
 //@p Keep contrast | 0 1 0.8
-//@p Saturation | 0 2 1.1
+//@p Saturation | 0 2 1.1 | number | 0 20
 #version 460 core
 #include "lib.glsl"
 

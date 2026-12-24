@@ -1,6 +1,6 @@
 //@ Rust | Texture
 //@p Amount | 0 1 0.45
-//@p Scale | 0.5 10 2.5 | log
+//@p Scale | 0.5 10 2.5 | log | 0.05 100
 //@p Dark areas first | 0 1 0.5
 //@p Hue | 0 1 0.05 | hue
 #version 460 core

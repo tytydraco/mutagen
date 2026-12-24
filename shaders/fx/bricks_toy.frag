@@ -1,8 +1,8 @@
 //@ Toy bricks | Texture
-//@p Size | 0.01 0.12 0.035 | log
-//@p Stud size | 0.2 0.45 0.32
-//@p Relief | 0 1 0.6
-//@p Color steps | 2 16 6 | int
+//@p Size | 0.01 0.12 0.035 | log | 0.001 1.2
+//@p Stud size | 0.2 0.45 0.32 | number | 0.02 0.9
+//@p Relief | 0 1 0.6 | number | 0 10
+//@p Color steps | 2 16 6 | int | 2 160
 #version 460 core
 #include "lib.glsl"
 

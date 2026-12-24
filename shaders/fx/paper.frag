@@ -1,7 +1,7 @@
 //@ Crumpled paper | Texture
 //@p Creases | 0 1 0.5
-//@p Scale | 1 10 3 | log
-//@p Fibre | 0 1 0.3
+//@p Scale | 1 10 3 | log | 0.1 100
+//@p Fibre | 0 1 0.3 | number | 0 10
 //@p Yellowing | 0 1 0.2
 #version 460 core
 #include "lib.glsl"

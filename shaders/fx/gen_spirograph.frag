@@ -1,9 +1,9 @@
 //@ Spirograph | Generate
-//@p Lobes | 2 14 5 | int
-//@p Depth | 0 1.5 0.6
-//@p Layers | 1 16 9 | int
+//@p Lobes | 2 14 5 | int | 2 140
+//@p Depth | 0 1.5 0.6 | number | 0 15
+//@p Layers | 1 16 9 | int | 1 160
 //@p Layer twist | 0 30 6 | deg
-//@p Line width | 0.5 6 1.6
+//@p Line width | 0.5 6 1.6 | number | 0.125 60
 //@p Palette | 0 9 9 | palette
 #version 460 core
 #include "lib.glsl"

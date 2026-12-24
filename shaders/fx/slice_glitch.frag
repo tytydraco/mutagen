@@ -1,8 +1,8 @@
 //@ Slice glitch | Glitch
-//@p Slices | 3 80 20 | log
-//@p Shift | 0 0.6 0.12
+//@p Slices | 3 80 20 | log | 0.3 800
+//@p Shift | 0 0.6 0.12 | number | 0 6
 //@p Frequency | 0 1 0.4
-//@p Color split | 0 1 0.4
+//@p Color split | 0 1 0.4 | number | 0 10
 //@p Block width | 0 1 0.3
 #version 460 core
 #include "lib.glsl"

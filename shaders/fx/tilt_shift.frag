@@ -1,9 +1,9 @@
 //@ Tilt shift | Blur and light
-//@p Blur | 0.004 0.06 0.018
+//@p Blur | 0.004 0.06 0.018 | number | 0.004 0.6
 //@p Position | 0 1 0.55
-//@p Band | 0.02 0.5 0.15
+//@p Band | 0.02 0.5 0.15 | number | 0.02 1
 //@p Angle | -90 90 0 | deg
-//@p Saturation | 0.5 2 1.3
+//@p Saturation | 0.5 2 1.3 | number | 0.05 20
 //@blur 0 1
 #version 460 core
 #define BLUR

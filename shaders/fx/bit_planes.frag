@@ -1,5 +1,5 @@
 //@ Bit planes | Glitch
-//@p Bit | 1 7 5 | int
+//@p Bit | 1 7 5 | int | 1 14
 //@p Mode | 0 1 1 | choice: Mono, Per channel
 //@p Mix original | 0 1 0
 #version 460 core

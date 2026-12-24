@@ -1,7 +1,7 @@
 //@ Nested frames | Layer
 //@p Frames | 1 10 4 | int
-//@p Border | 0.02 0.3 0.1
-//@p Rotation step | -45 45 0 | deg
+//@p Border | 0.02 0.3 0.1 | number | 0.002 1.2
+//@p Rotation step | -45 45 0 | deg | -450 450
 //@p Hue step | 0 1 0.15
 //@p Alternate invert | 0 1 0
 #version 460 core

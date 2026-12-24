@@ -1,7 +1,7 @@
 //@ Brick wall | Texture
-//@p Brick size | 0.03 0.4 0.12 | log
-//@p Mortar | 0.01 0.2 0.06
-//@p Relief | 0 1 0.6
+//@p Brick size | 0.03 0.4 0.12 | log | 0.003 4
+//@p Mortar | 0.01 0.2 0.06 | number | 0.01 0.8
+//@p Relief | 0 1 0.6 | number | 0 10
 //@p Wear | 0 1 0.4
 //@p Mortar brightness | 0 1 0.6
 #version 460 core

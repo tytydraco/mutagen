@@ -1,6 +1,6 @@
 //@ Photocopy | Stylize
-//@p Radius | 0.002 0.05 0.012
-//@p Darkness | 0.5 8 3
+//@p Radius | 0.002 0.05 0.012 | number | 0.002 0.5
+//@p Darkness | 0.5 8 3 | number | 0.5 80
 //@p Black fill | 0 0.6 0.25
 //@p Grit | 0 1 0.25
 //@p Paper hue | 0 1 0.13 | hue

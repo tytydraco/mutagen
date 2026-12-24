@@ -1,7 +1,7 @@
 //@ Turing pattern | Texture
-//@p Pattern size | 0.003 0.03 0.008 | log
-//@p Follow image | 0 1 0.35
-//@p Sharpness | 1 12 5
+//@p Pattern size | 0.003 0.03 0.008 | log | 0.003 0.3
+//@p Follow image | 0 1 0.35 | number | 0 10
+//@p Sharpness | 1 12 5 | number | 0.25 120
 //@p Color | 0 1 0.5
 //@blur 0 1
 //@passes 14

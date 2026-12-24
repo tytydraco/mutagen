@@ -1,5 +1,5 @@
 //@ Gaussian blur | Blur and light
-//@p Radius | 0.002 0.12 0.02 | log
+//@p Radius | 0.002 0.12 0.02 | log | 0.002 0.48
 //@blur 0 1
 #version 460 core
 #define BLUR

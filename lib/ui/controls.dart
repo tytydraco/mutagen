@@ -15,6 +15,8 @@ class LabeledSlider extends StatelessWidget {
     this.onReset,
     this.divisions,
     this.rainbow = false,
+    this.usualEnd,
+    this.isUnusual = false,
   });
 
   final String label, valueText;
@@ -25,10 +27,17 @@ class LabeledSlider extends StatelessWidget {
   final int? divisions;
   final bool rainbow;
 
+  /// Where the usual range ends, if the slider goes on past it.
+  final double? usualEnd;
+
+  /// Whether the value is outside the usual range.
+  final bool isUnusual;
+
   @override
   Widget build(BuildContext context) {
     Widget slider = Slider(
       value: value.clamp(0, 1),
+      secondaryTrackValue: usualEnd?.clamp(0, 1),
       divisions: divisions,
       onChangeStart: (_) => onStart(),
       onChanged: onChanged,
@@ -65,8 +74,10 @@ class LabeledSlider extends StatelessWidget {
           child: Row(children: [
             Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
             Text(valueText,
-                style: const TextStyle(
-                    fontSize: 14, color: inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
+                style: TextStyle(
+                    fontSize: 14,
+                    color: isUnusual ? accent : inkSoft,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
           ]),
         ),
       ),
@@ -123,14 +134,20 @@ class ParamControl extends StatelessWidget {
     required this.value,
     required this.onStart,
     required this.onChanged,
-    required this.onBrowse,
+    this.onBrowse,
+    this.stretch = 1,
   });
 
   final ParamSpec spec;
   final double value;
   final VoidCallback onStart;
   final ValueChanged<double> onChanged;
-  final VoidCallback onBrowse;
+
+  /// Needed for a choice.
+  final VoidCallback? onBrowse;
+
+  /// How many times its usual range the slider covers, where that is possible.
+  final double stretch;
 
   @override
   Widget build(BuildContext context) {
@@ -145,17 +162,20 @@ class ParamControl extends StatelessWidget {
         options: spec.choices,
         index: value.round(),
         onChanged: (i) => set(i.toDouble()),
-        onBrowse: onBrowse,
+        onBrowse: onBrowse!,
       );
     }
+    final range = spec.stretched(stretch);
     return LabeledSlider(
       label: spec.name,
       valueText: spec.format(value),
-      value: spec.toSlider(value),
+      value: range.toSlider(value),
       rainbow: spec.kind == ParamKind.hue,
-      divisions: spec.kind == ParamKind.whole ? (spec.max - spec.min).round() : null,
+      divisions: spec.kind == ParamKind.whole ? (range.max - range.min).round() : null,
+      usualEnd: range.max > spec.max ? range.toSlider(spec.max) : null,
+      isUnusual: !spec.isUsual(value),
       onStart: onStart,
-      onChanged: (t) => onChanged(spec.fromSlider(t)),
+      onChanged: (t) => onChanged(range.fromSlider(t)),
       onReset: () => set(spec.def),
     );
   }

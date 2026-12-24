@@ -1,6 +1,6 @@
 //@ Limited palette | Color
 //@p Palette | 0 9 2 | palette
-//@p Colors | 2 10 5 | int
+//@p Colors | 2 10 5 | int | 2 100
 //@p Match by | 0 1 0 | choice: Nearest color, Brightness
 //@p Dither | 0 1 0.3
 #version 460 core

@@ -1,7 +1,7 @@
 //@ Night vision | Color
-//@p Gain | 0.5 5 2
+//@p Gain | 0.5 5 2 | number | 0.125 50
 //@p Hue | 0 1 0.33 | hue
-//@p Noise | 0 1 0.4
+//@p Noise | 0 1 0.4 | number | 0 10
 //@p Goggles | 0 1 0.5
 #version 460 core
 #include "lib.glsl"

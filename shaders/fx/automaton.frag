@@ -1,5 +1,5 @@
 //@ Living cells | Glitch
-//@p Cell size | 0.003 0.03 0.007 | log
+//@p Cell size | 0.003 0.03 0.007 | log | 0.0003 0.12
 //@p Starting level | 0.2 0.8 0.5
 //@p Rule | 0 3 0 | choice: Smooth caves, Life, Maze, Coral
 //@p Color | 0 1 1

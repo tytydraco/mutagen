@@ -1,9 +1,9 @@
 //@ Rose curve | Generate
-//@p Petals | 1 16 6 | int
-//@p Layers | 1 12 6 | int
+//@p Petals | 1 16 6 | int | 1 160
+//@p Layers | 1 12 6 | int | 1 120
 //@p Twist | 0 90 15 | deg
 //@p Hue | 0 1 0.93 | hue
-//@p Hue travel | -1 1 0.2
+//@p Hue travel | -1 1 0.2 | number | -10 10
 //@p Background | 0 1 0.1
 #version 460 core
 #include "lib.glsl"

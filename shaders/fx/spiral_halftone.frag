@@ -1,6 +1,6 @@
 //@ Spiral line | Stylize
-//@p Line spacing | 0.006 0.06 0.016 | log
-//@p Contrast | 0.5 2 1.1
+//@p Line spacing | 0.006 0.06 0.016 | log | 0.0006 0.6
+//@p Contrast | 0.5 2 1.1 | number | 0.05 20
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 //@p Shape | 0 2 0 | choice: Spiral, Circles, Hexagon

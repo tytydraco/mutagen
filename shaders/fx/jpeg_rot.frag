@@ -1,7 +1,7 @@
 //@ Broken JPEG | Glitch
-//@p Block size | 0.01 0.1 0.03 | log
+//@p Block size | 0.01 0.1 0.03 | log | 0.001 1
 //@p Crush | 0 1 0.6
-//@p Color drift | 0 0.3 0.06
+//@p Color drift | 0 0.3 0.06 | number | 0 3
 //@p Corruption | 0 1 0.25
 #version 460 core
 #include "lib.glsl"

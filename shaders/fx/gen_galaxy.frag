@@ -1,9 +1,9 @@
 //@ Galaxy | Generate
-//@p Arms | 1 6 2 | int
-//@p Winding | 1 12 5
+//@p Arms | 1 6 2 | int | 1 60
+//@p Winding | 1 12 5 | number | 0.1 120
 //@p Tilt | 0 80 45 | deg
 //@p Hue | 0 1 0.62 | hue
-//@p Core | 0.02 0.4 0.12
+//@p Core | 0.02 0.4 0.12 | number | 0.02 4
 //@p Rotation | 0 360 30 | deg
 #version 460 core
 #include "lib.glsl"

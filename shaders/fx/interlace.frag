@@ -1,8 +1,8 @@
 //@ Interlace | Glitch
-//@p Line size | 0.003 0.08 0.01 | log
-//@p Offset | 0 0.2 0.03
+//@p Line size | 0.003 0.08 0.01 | log | 0.0003 0.8
+//@p Offset | 0 0.2 0.03 | number | 0 2
 //@p Alternate hue | 0 1 0.2
-//@p Alternate brightness | -1 1 0
+//@p Alternate brightness | -1 1 0 | number | -1 10
 //@p Angle | 0 180 0 | deg
 #version 460 core
 #include "lib.glsl"

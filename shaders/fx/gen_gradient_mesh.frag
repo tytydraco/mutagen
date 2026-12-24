@@ -1,10 +1,10 @@
 //@ Soft color mesh | Generate
 //@p Hue | 0 1 0.9 | hue
-//@p Hue spread | 0 1 0.4
-//@p Saturation | 0 1 0.65
+//@p Hue spread | 0 1 0.4 | number | 0 10
+//@p Saturation | 0 1 0.65 | number | 0 10
 //@p Points | 3 10 6 | int
-//@p Softness | 1 6 2.5
-//@p Warp | 0 1 0.3
+//@p Softness | 1 6 2.5 | number | 0.1 60
+//@p Warp | 0 1 0.3 | number | 0 4
 #version 460 core
 #include "lib.glsl"
 

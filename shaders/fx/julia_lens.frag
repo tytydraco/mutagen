@@ -1,9 +1,9 @@
 //@ Julia lens | Distort
-//@p C real | -1 1 -0.4
-//@p C imaginary | -1 1 0.6
+//@p C real | -1 1 -0.4 | number | -10 10
+//@p C imaginary | -1 1 0.6 | number | -10 10
 //@p Steps | 1 8 3 | int
-//@p Zoom | 0.3 3 1
-//@p Source zoom | 0.2 2 0.6
+//@p Zoom | 0.3 3 1 | number | 0.03 30
+//@p Source zoom | 0.2 2 0.6 | number | 0.02 20
 #version 460 core
 #include "lib.glsl"
 

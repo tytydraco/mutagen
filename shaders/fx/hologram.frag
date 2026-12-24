@@ -1,9 +1,9 @@
 //@ Hologram foil | Texture
-//@p Rainbow scale | 0.5 10 2.5
-//@p Strength | 0 1 0.6
-//@p Crinkle | 0 1 0.5
+//@p Rainbow scale | 0.5 10 2.5 | number | 0.05 100
+//@p Strength | 0 1 0.6 | number | 0 10
+//@p Crinkle | 0 1 0.5 | number | 0 10
 //@p Angle | 0 360 30 | deg
-//@p Sparkle | 0 1 0.3
+//@p Sparkle | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

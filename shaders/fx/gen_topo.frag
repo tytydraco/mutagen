@@ -1,9 +1,9 @@
 //@ Contour terrain | Generate
-//@p Scale | 0.5 8 2 | log
-//@p Levels | 3 30 12 | int
+//@p Scale | 0.5 8 2 | log | 0.05 80
+//@p Levels | 3 30 12 | int | 3 300
 //@p Palette | 0 9 3 | palette
-//@p Line strength | 0 1 0.5
-//@p Relief | 0 1 0.5
+//@p Line strength | 0 1 0.5 | number | 0 10
+//@p Relief | 0 1 0.5 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

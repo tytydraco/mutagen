@@ -1,6 +1,6 @@
 //@ Brushed metal | Texture
-//@p Strength | 0 1 0.6
-//@p Stroke length | 0.5 20 4 | log
+//@p Strength | 0 1 0.6 | number | 0 10
+//@p Stroke length | 0.5 20 4 | log | 0.25 200
 //@p Style | 0 1 0 | choice: Straight, Circular
 //@p Angle | 0 180 0 | deg
 //@p Desaturate | 0 1 0.6

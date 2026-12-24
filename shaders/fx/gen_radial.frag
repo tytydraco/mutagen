@@ -1,10 +1,10 @@
 //@ Radial gradient | Generate
 //@p Palette | 0 9 4 | palette
-//@p Repeat | 0.5 14 1.4
+//@p Repeat | 0.5 14 1.4 | number | 0.125 140
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 //@p Shape | 0 2 0 | choice: Circle, Square, Star
-//@p Shift | 0 1 0
+//@p Shift | 0 1 0 | number | 0 2
 #version 460 core
 #include "lib.glsl"
 

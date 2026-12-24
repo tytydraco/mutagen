@@ -1,9 +1,9 @@
 //@ Feedback loop | Glitch
-//@p Zoom | 0.85 1.15 1.04
-//@p Spin | -20 20 3 | deg
-//@p Drift X | -0.1 0.1 0
-//@p Drift Y | -0.1 0.1 0.01
-//@p Hue drift | -0.2 0.2 0.04
+//@p Zoom | 0.85 1.15 1.04 | number | 0.085 11.5
+//@p Spin | -20 20 3 | deg | -200 200
+//@p Drift X | -0.1 0.1 0 | number | -1 1
+//@p Drift Y | -0.1 0.1 0.01 | number | -1 1
+//@p Hue drift | -0.2 0.2 0.04 | number | -2 2
 //@p Mode | 0 3 0 | choice: Lighten, Difference, Darken, Average
 //@passes 10
 #version 460 core

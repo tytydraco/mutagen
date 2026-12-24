@@ -1,10 +1,10 @@
 //@ Ripple | Distort
-//@p Amount | 0 0.15 0.03
-//@p Wavelength | 0.01 0.4 0.08
+//@p Amount | 0 0.15 0.03 | number | 0 1.5
+//@p Wavelength | 0.01 0.4 0.08 | number | 0.001 4
 //@p Phase | 0 360 0 | deg
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
-//@p Shine | 0 1 0.2
+//@p Shine | 0 1 0.2 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

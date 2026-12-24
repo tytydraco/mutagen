@@ -1,7 +1,7 @@
 //@ Lightning | Generate
 //@p Bolts | 1 6 2 | int
-//@p Jaggedness | 0 1 0.5
-//@p Glow | 0.002 0.04 0.01
+//@p Jaggedness | 0 1 0.5 | number | 0 10
+//@p Glow | 0.002 0.04 0.01 | number | 0.0002 0.4
 //@p Hue | 0 1 0.65 | hue
 //@p Angle | 0 360 90 | deg
 #version 460 core

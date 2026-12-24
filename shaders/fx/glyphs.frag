@@ -1,7 +1,7 @@
 //@ Text symbols | Stylize
-//@p Size | 0.01 0.08 0.022 | log
+//@p Size | 0.01 0.08 0.022 | log | 0.001 0.8
 //@p Style | 0 2 0 | choice: Colored on black, Green screen, Ink on paper
-//@p Contrast | 0.5 3 1.3
+//@p Contrast | 0.5 3 1.3 | number | 0.05 30
 //@p Shuffle | 0 1 0
 #version 460 core
 #include "lib.glsl"

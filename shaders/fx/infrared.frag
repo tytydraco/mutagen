@@ -1,8 +1,8 @@
 //@ Infrared | Color
-//@p Strength | 0 1 1
+//@p Strength | 0 1 1 | number | 0 10
 //@p Foliage hue | 0 1 0.95 | hue
 //@p Sky darkness | 0 1 0.6
-//@p Glow | 0.5 2 1.2
+//@p Glow | 0.5 2 1.2 | number | 0.05 20
 #version 460 core
 #include "lib.glsl"
 

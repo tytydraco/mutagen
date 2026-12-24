@@ -1,8 +1,8 @@
 //@ Accordion folds | Distort
-//@p Folds | 2 40 9 | int
-//@p Depth | 0 1 0.5
+//@p Folds | 2 40 9 | int | 2 400
+//@p Depth | 0 1 0.5 | number | 0 10
 //@p Angle | 0 180 0 | deg
-//@p Light | 0 1 0.5
+//@p Light | 0 1 0.5 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

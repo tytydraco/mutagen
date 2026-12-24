@@ -2,7 +2,7 @@
 //@p Shadow hue | 0 1 0.65 | hue
 //@p Middle hue | 0 1 0.95 | hue
 //@p Highlight hue | 0 1 0.14 | hue
-//@p Saturation | 0 1 0.75
+//@p Saturation | 0 1 0.75 | number | 0 10
 //@p Middle point | 0.2 0.8 0.45
 #version 460 core
 #include "lib.glsl"

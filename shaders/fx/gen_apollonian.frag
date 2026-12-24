@@ -1,10 +1,10 @@
 //@ Bubble fractal | Generate
-//@p Scale | 0.8 1.6 1.15
-//@p Zoom | 0.3 4 1 | log
-//@p Offset X | -1 1 0
-//@p Offset Y | -1 1 0
+//@p Scale | 0.8 1.6 1.15 | number | 0.08 1.6
+//@p Zoom | 0.3 4 1 | log | 0.03 40
+//@p Offset X | -1 1 0 | number | -2 2
+//@p Offset Y | -1 1 0 | number | -2 2
 //@p Palette | 0 9 8 | palette
-//@p Color cycles | 0.5 6 2
+//@p Color cycles | 0.5 6 2 | number | 0.05 60
 #version 460 core
 #include "lib.glsl"
 

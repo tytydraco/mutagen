@@ -1,7 +1,7 @@
 //@ Lost sync | Glitch
-//@p Slant | -2 2 0.4
+//@p Slant | -2 2 0.4 | number | -20 20
 //@p Roll | 0 1 0.2
-//@p Curl | 0 1 0.3
+//@p Curl | 0 1 0.3 | number | 0 10
 //@p Bar | 0 1 0.6
 //@p Ghost | 0 1 0.3
 #version 460 core

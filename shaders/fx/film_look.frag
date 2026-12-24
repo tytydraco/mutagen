@@ -1,8 +1,8 @@
 //@ Film look | Color
-//@p Exposure | -1.5 1.5 0.2
-//@p Contrast | 0.6 2 1.2
+//@p Exposure | -1.5 1.5 0.2 | number | -1.5 3
+//@p Contrast | 0.6 2 1.2 | number | 0.3 20
 //@p Fade | 0 0.4 0.12
-//@p Cross process | -1 1 0.35
+//@p Cross process | -1 1 0.35 | number | -10 10
 //@p Bleach | 0 1 0.2
 #version 460 core
 #include "lib.glsl"

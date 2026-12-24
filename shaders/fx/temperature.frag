@@ -1,6 +1,6 @@
 //@ Temperature and tint | Color
-//@p Temperature | -1 1 0.4
-//@p Tint | -1 1 0
+//@p Temperature | -1 1 0.4 | number | -10 10
+//@p Tint | -1 1 0 | number | -10 4
 #version 460 core
 #include "lib.glsl"
 

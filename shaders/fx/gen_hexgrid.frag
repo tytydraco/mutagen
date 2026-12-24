@@ -1,9 +1,9 @@
 //@ Hexagon grid | Generate
-//@p Size | 0.02 0.4 0.1 | log
+//@p Size | 0.02 0.4 0.1 | log | 0.002 1.6
 //@p Palette | 0 9 1 | palette
 //@p Style | 0 2 0 | choice: Random tiles, Rings, Outline
 //@p Line width | 0 0.5 0.08
-//@p Wave | 0 1 0.3
+//@p Wave | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

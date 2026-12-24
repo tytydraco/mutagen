@@ -1,6 +1,6 @@
 //@ Pixel sort | Glitch
 //@p Threshold | 0.05 0.95 0.45
-//@p Length | 0.03 1 0.35
+//@p Length | 0.03 1 0.35 | number | 0.03 10
 //@p Angle | 0 360 90 | deg
 //@p Stretch | 0 1 0 | choice: Bright areas, Dark areas
 //@p Blend tail | 0 1 0.4

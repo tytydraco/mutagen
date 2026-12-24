@@ -1,6 +1,6 @@
 //@ Block glitch | Glitch
-//@p Block size | 0.02 0.4 0.1 | log
-//@p Shift | 0 0.8 0.2
+//@p Block size | 0.02 0.4 0.1 | log | 0.002 4
+//@p Shift | 0 0.8 0.2 | number | 0 8
 //@p Frequency | 0 1 0.3
 //@p Recolor | 0 1 0.4
 #version 460 core

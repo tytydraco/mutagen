@@ -1,8 +1,8 @@
 //@ Bokeh lights | Generate
-//@p Density | 1 12 4 | log
-//@p Size | 0.1 0.6 0.35
+//@p Density | 1 12 4 | log | 0.1 120
+//@p Size | 0.1 0.6 0.35 | number | 0.05 6
 //@p Hue | 0 1 0.08 | hue
-//@p Hue spread | 0 1 0.25
+//@p Hue spread | 0 1 0.25 | number | 0 10
 //@p Edge | 0 1 0.5
 #version 460 core
 #include "lib.glsl"

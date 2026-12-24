@@ -1,9 +1,9 @@
 //@ Small tiles | Distort
-//@p Columns | 1 12 3 | int
-//@p Rows | 1 12 3 | int
+//@p Columns | 1 12 3 | int | 1 120
+//@p Rows | 1 12 3 | int | 1 120
 //@p Flip | 0 2 1 | choice: None, Mirror, Random
 //@p Brick offset | 0 1 0
-//@p Hue variation | 0 1 0
+//@p Hue variation | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

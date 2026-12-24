@@ -1,9 +1,9 @@
 //@ Raindrop ripples | Generate
 //@p Drops | 1 12 6 | int
-//@p Wavelength | 0.01 0.2 0.05 | log
-//@p Fade | 0 8 3
+//@p Wavelength | 0.01 0.2 0.05 | log | 0.001 2
+//@p Fade | 0 8 3 | number | 0 80
 //@p Palette | 0 9 1 | palette
-//@p Sharpness | 0 1 0.3
+//@p Sharpness | 0 1 0.3 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

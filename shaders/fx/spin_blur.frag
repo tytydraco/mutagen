@@ -1,8 +1,8 @@
 //@ Spin blur | Blur and light
-//@p Angle | 2 180 25 | deg
+//@p Angle | 2 180 25 | deg | 1 1800
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
-//@p Twist | -2 2 0
+//@p Twist | -2 2 0 | number | -20 20
 #version 460 core
 #include "lib.glsl"
 

@@ -1,8 +1,8 @@
 //@ Ink in water | Generate
-//@p Scale | 0.5 6 1.5 | log
-//@p Billow | 0 6 3
+//@p Scale | 0.5 6 1.5 | log | 0.05 60
+//@p Billow | 0 6 3 | number | 0 60
 //@p Hue | 0 1 0.6 | hue
-//@p Hue change | 0 1 0.3
+//@p Hue change | 0 1 0.3 | number | 0 10
 //@p Density | 0 1 0.55
 #version 460 core
 #include "lib.glsl"

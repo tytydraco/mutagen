@@ -1,6 +1,6 @@
 //@ Hue and saturation | Color
 //@p Hue | 0 360 40 | deg
-//@p Saturation | 0 3 1.3
+//@p Saturation | 0 3 1.3 | number | 0 30
 //@p Lightness | -0.5 0.5 0
 #version 460 core
 #include "lib.glsl"

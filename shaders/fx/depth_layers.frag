@@ -1,8 +1,8 @@
 //@ Paper cut layers | Layer
-//@p Layers | 2 10 5 | int
+//@p Layers | 2 10 5 | int | 2 100
 //@p Shadow | 0 1 0.6
-//@p Distance | 0 0.06 0.018
-//@p Smoothness | 0.002 0.04 0.012
+//@p Distance | 0 0.06 0.018 | number | 0 0.6
+//@p Smoothness | 0.002 0.04 0.012 | number | 0.002 0.4
 //@p Palette | 0 9 5 | palette
 //@p Original colors | 0 1 0
 //@blur 3 1

@@ -1,7 +1,7 @@
 //@ Notebook paper | Texture
-//@p Spacing | 0.02 0.2 0.05
+//@p Spacing | 0.02 0.2 0.05 | number | 0.01 0.8
 //@p Style | 0 2 0 | choice: Grid, Lines, Dots
-//@p Line strength | 0 1 0.6
+//@p Line strength | 0 1 0.6 | number | 0 10
 //@p Paper showing | 0 1 0.35
 //@p Line hue | 0 1 0.58 | hue
 #version 460 core

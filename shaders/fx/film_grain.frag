@@ -1,6 +1,6 @@
 //@ Film grain | Texture
-//@p Amount | 0 1 0.25
-//@p Size | 0.001 0.015 0.002 | log
+//@p Amount | 0 1 0.25 | number | 0 10
+//@p Size | 0.001 0.015 0.002 | log | 0.001 0.15
 //@p Color | 0 1 0.2
 //@p Shadows only | 0 1 0.3
 #version 460 core

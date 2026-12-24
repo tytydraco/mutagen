@@ -1,7 +1,7 @@
 //@ Contour lines | Stylize
-//@p Lines | 3 40 12
-//@p Thickness | 0.5 5 1.5
-//@p Smoothness | 0.001 0.04 0.01
+//@p Lines | 3 40 12 | number | 0.75 400
+//@p Thickness | 0.5 5 1.5 | number | 0.125 50
+//@p Smoothness | 0.001 0.04 0.01 | number | 0.001 0.4
 //@p Style | 0 2 0 | choice: Dark on image, Light on black, Palette
 //@p Palette | 0 9 1 | palette
 //@blur 2 1

@@ -1,9 +1,9 @@
 //@ Double vision | Blur and light
-//@p Distance | 0 0.3 0.06
+//@p Distance | 0 0.3 0.06 | number | 0 3
 //@p Angle | 0 360 15 | deg
 //@p Ghosts | 1 6 2 | int
 //@p Fade | 0 1 0.5
-//@p Hue apart | 0 1 0
+//@p Hue apart | 0 1 0 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

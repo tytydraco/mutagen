@@ -1,7 +1,7 @@
 //@ Magnifier bubbles | Distort
-//@p Bubble size | 0.05 0.6 0.2
-//@p Magnify | 0.2 4 0.45 | log
-//@p Shine | 0 1 0.5
+//@p Bubble size | 0.05 0.6 0.2 | number | 0.005 1.2
+//@p Magnify | 0.2 4 0.45 | log | 0.2 40
+//@p Shine | 0 1 0.5 | number | 0 10
 //@p Coverage | 0 1 0.7
 #version 460 core
 #include "lib.glsl"

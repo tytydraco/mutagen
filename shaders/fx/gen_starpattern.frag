@@ -1,6 +1,6 @@
 //@ Star tiling | Generate
-//@p Points | 4 12 8 | int
-//@p Tile size | 0.1 0.8 0.3
+//@p Points | 4 12 8 | int | 4 48
+//@p Tile size | 0.1 0.8 0.3 | number | 0.025 8
 //@p Star depth | 0.2 0.9 0.5
 //@p Line width | 0.01 0.2 0.05
 //@p Hue 1 | 0 1 0.55 | hue

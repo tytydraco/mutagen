@@ -1,10 +1,10 @@
 //@ Spotlights | Blur and light
 //@p Lights | 1 5 2 | int
-//@p Size | 0.1 1 0.4
+//@p Size | 0.1 1 0.4 | number | 0.025 10
 //@p Ambient | 0 1 0.25
 //@p Hue | 0 1 0.1 | hue
-//@p Hue spread | 0 1 0.4
-//@p Strength | 0.5 3 1.5
+//@p Hue spread | 0 1 0.4 | number | 0 10
+//@p Strength | 0.5 3 1.5 | number | 0.05 30
 #version 460 core
 #include "lib.glsl"
 

@@ -1,10 +1,10 @@
 //@ Glass sphere | Distort
-//@p Radius | 0.1 0.8 0.38
+//@p Radius | 0.1 0.8 0.38 | number | 0.05 8
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
-//@p Refraction | -1 1 0.6
+//@p Refraction | -1 1 0.6 | number | -10 10
 //@p Outside darkness | 0 1 0.2
-//@p Shine | 0 1 0.6
+//@p Shine | 0 1 0.6 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

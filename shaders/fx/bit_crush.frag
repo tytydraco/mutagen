@@ -1,5 +1,5 @@
 //@ Overflow | Glitch
-//@p Gain | 1 12 2.5
+//@p Gain | 1 12 2.5 | number | 0.1 120
 //@p Red offset | 0 1 0
 //@p Green offset | 0 1 0.1
 //@p Blue offset | 0 1 0.2

@@ -1,8 +1,8 @@
 //@ Two-strip film | Color
-//@p Strength | 0 1 1
-//@p Red strip | 0.5 2 1.1
-//@p Teal strip | 0.5 2 1
-//@p Contrast | 0.6 2 1.2
+//@p Strength | 0 1 1 | number | 0 10
+//@p Red strip | 0.5 2 1.1 | number | 0.05 20
+//@p Teal strip | 0.5 2 1 | number | 0.05 20
+//@p Contrast | 0.6 2 1.2 | number | 0.06 20
 #version 460 core
 #include "lib.glsl"
 

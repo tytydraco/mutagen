@@ -1,7 +1,7 @@
 //@ Spiral gradient | Generate
 //@p Palette | 0 9 9 | palette
-//@p Arms | 1 12 2 | int
-//@p Twist | -6 6 1.5
+//@p Arms | 1 12 2 | int | 1 120
+//@p Twist | -6 6 1.5 | number | -60 60
 //@p Center X | 0 1 0.5
 //@p Center Y | 0 1 0.5
 #version 460 core

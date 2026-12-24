@@ -1,8 +1,8 @@
 //@ Color fold | Color
-//@p Red folds | 0.5 6 2
-//@p Green folds | 0.5 6 1.5
-//@p Blue folds | 0.5 6 1
-//@p Offset | 0 1 0
+//@p Red folds | 0.5 6 2 | number | 0.05 60
+//@p Green folds | 0.5 6 1.5 | number | 0.05 60
+//@p Blue folds | 0.5 6 1 | number | 0.05 60
+//@p Offset | 0 1 0 | number | 0 2
 //@p Swap with brightness | 0 1 0
 #version 460 core
 #include "lib.glsl"

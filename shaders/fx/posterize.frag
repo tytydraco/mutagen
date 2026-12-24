@@ -1,7 +1,7 @@
 //@ Posterize | Color
-//@p Levels | 2 12 5 | int
+//@p Levels | 2 12 5 | int | 2 120
 //@p Softness | 0 1 0.1
-//@p Gamma | 0.4 2.5 1
+//@p Gamma | 0.4 2.5 1 | number | 0.04 25
 #version 460 core
 #include "lib.glsl"
 

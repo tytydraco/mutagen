@@ -1,6 +1,6 @@
 //@ Weave | Texture
-//@p Thread size | 0.005 0.08 0.016 | log
-//@p Relief | 0 1 0.6
+//@p Thread size | 0.005 0.08 0.016 | log | 0.0005 0.8
+//@p Relief | 0 1 0.6 | number | 0 10
 //@p Pixelate | 0 1 0.8
 //@p Rotation | 0 90 0 | deg
 #version 460 core

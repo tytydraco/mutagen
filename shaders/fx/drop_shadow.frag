@@ -1,6 +1,6 @@
 //@ Cutout shadow | Layer
 //@p Cutoff | 0.05 0.95 0.5
-//@p Distance | 0 0.15 0.03
+//@p Distance | 0 0.15 0.03 | number | 0 1.5
 //@p Angle | 0 360 50 | deg
 //@p Softness | 0.002 0.05 0.012
 //@p Backdrop hue | 0 1 0.55 | hue

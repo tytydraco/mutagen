@@ -1,6 +1,6 @@
 //@ Halation | Blur and light
-//@p Radius | 0.003 0.06 0.015
-//@p Strength | 0 3 1.4
+//@p Radius | 0.003 0.06 0.015 | number | 0.003 0.6
+//@p Strength | 0 3 1.4 | number | 0 30
 //@p Hue | 0 1 0.02 | hue
 //@p Threshold | 0 0.9 0.4
 //@blur 0 1

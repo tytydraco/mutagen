@@ -1,8 +1,8 @@
 //@ Blueprint | Stylize
-//@p Line detail | 0.001 0.01 0.0025 | log
-//@p Line strength | 1 10 4
-//@p Grid size | 0.02 0.3 0.08
-//@p Grid strength | 0 1 0.35
+//@p Line detail | 0.001 0.01 0.0025 | log | 0.001 0.1
+//@p Line strength | 1 10 4 | number | 0.25 100
+//@p Grid size | 0.02 0.3 0.08 | number | 0.002 0.6
+//@p Grid strength | 0 1 0.35 | number | 0 10
 //@p Hue | 0 1 0.6 | hue
 #version 460 core
 #include "lib.glsl"

@@ -1,8 +1,8 @@
 //@ Linear gradient | Generate
 //@p Palette | 0 9 0 | palette
 //@p Angle | 0 360 90 | deg
-//@p Repeat | 0.5 12 1
-//@p Shift | 0 1 0
+//@p Repeat | 0.5 12 1 | number | 0.125 120
+//@p Shift | 0 1 0 | number | 0 2
 //@p Hard edges | 0 1 0
 #version 460 core
 #include "lib.glsl"

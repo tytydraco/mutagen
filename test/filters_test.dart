@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutagen/engine/blend.dart';
+import 'package:mutagen/engine/filter.dart';
 import 'package:mutagen/engine/filters.g.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/engine/renderer.dart';
@@ -54,6 +55,29 @@ void main() {
     });
   }
 
+  for (final f in allFilters.where((f) => f.params.any((p) => p.reach != null))) {
+    test('${f.id} still draws something at its furthest limits', () async {
+      for (final (i, p) in f.params.indexed) {
+        for (final (usual, far) in [(p.min, p.lowest), (p.max, p.highest)]) {
+          if (usual == far) continue;
+          // With the other settings at their defaults, or else in the middle.
+          final starts = [
+            Gene(filterId: f.id, seed: 7),
+            Gene(filterId: f.id, seed: 7, values: [
+              for (final q in f.params) q.kind == ParamKind.choice ? q.def : q.fromSlider(0.55),
+            ]),
+          ];
+          var fine = false;
+          for (final g in starts) {
+            Future<double> detail(double v) async => (await check('far', Genome([g.withValue(i, v)]))).detail;
+            fine = fine || await detail(usual) < 0.07 || await detail(far) > 0.02;
+          }
+          expect(fine, isTrue, reason: '${p.name} at $far');
+        }
+      }
+    });
+  }
+
   for (final b in BlendKind.values) {
     test('blend ${b.name}', () async {
       await check('~blend_${b.name}', Genome([Gene(filterId: 'gen_plasma', blend: b)]));
@@ -71,6 +95,19 @@ void main() {
       await check('~affects_${a.name}', Genome([Gene(filterId: 'gen_plasma', affects: a)]));
     });
   }
+
+  test('a very wide blur looks the same at full size', () async {
+    final g = Genome([
+      Gene(filterId: 'gaussian_blur').withValue(0, filterById['gaussian_blur']!.params.first.highest),
+    ]);
+    final large = await paintSample(1800, 2400);
+    final a = await renderer.render(g, base), b = await renderer.render(g, large);
+    final d = (await Fingerprint.of(a)).distance(await Fingerprint.of(b));
+    for (final i in [a, b, large]) {
+      i.dispose();
+    }
+    expect(d, lessThan(0.02));
+  });
 
   test('a filter can start from the original picture', () async {
     final r = await check('_original_source', Genome([

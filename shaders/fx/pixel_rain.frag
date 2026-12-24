@@ -1,5 +1,5 @@
 //@ Pixel rain | Glitch
-//@p Columns | 20 400 120 | log
+//@p Columns | 20 400 120 | log | 2 4000
 //@p Fall | 0 1 0.35
 //@p Tail fade | 0 1 0.3
 //@p Chance | 0 1 0.6

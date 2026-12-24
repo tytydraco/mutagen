@@ -1,6 +1,6 @@
 //@ Wood print | Texture
-//@p Grain | 2 40 12 | log
-//@p Strength | 0 1 0.6
+//@p Grain | 2 40 12 | log | 0.2 400
+//@p Strength | 0 1 0.6 | number | 0 10
 //@p Knots | 0 1 0.4
 //@p Hue | 0 1 0.08 | hue
 //@p Angle | 0 180 0 | deg

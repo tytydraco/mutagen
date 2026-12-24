@@ -1,6 +1,6 @@
 //@ Shifted strips | Distort
-//@p Strips | 2 80 14 | int
-//@p Shift | 0 0.8 0.15
+//@p Strips | 2 80 14 | int | 2 800
+//@p Shift | 0 0.8 0.15 | number | 0 8
 //@p Angle | 0 180 90 | deg
 //@p Pattern | 0 2 0 | choice: Random, Alternate, Sine
 #version 460 core

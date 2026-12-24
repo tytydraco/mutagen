@@ -1,6 +1,6 @@
 //@ Droste spiral | Distort
-//@p Zoom step | 1.5 12 4
-//@p Spiral arms | -4 4 1 | int
+//@p Zoom step | 1.5 12 4 | number | 0.15 120
+//@p Spiral arms | -4 4 1 | int | -40 40
 //@p Rotation | 0 360 0 | deg
 //@p Inner zoom | 0 1 0
 #version 460 core

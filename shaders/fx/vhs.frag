@@ -1,9 +1,9 @@
 //@ VHS tape | Glitch
-//@p Color bleed | 0 0.06 0.02
-//@p Wobble | 0 0.05 0.006
-//@p Noise | 0 1 0.35
+//@p Color bleed | 0 0.06 0.02 | number | 0 0.6
+//@p Wobble | 0 0.05 0.006 | number | 0 0.5
+//@p Noise | 0 1 0.35 | number | 0 10
 //@p Tracking band | 0 1 0.4
-//@p Saturation | 0 2.5 1.4
+//@p Saturation | 0 2.5 1.4 | number | 0 25
 #version 460 core
 #include "lib.glsl"
 

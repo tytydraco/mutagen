@@ -1,7 +1,7 @@
 //@ Halftone | Stylize
-//@p Dot size | 0.005 0.08 0.016 | log
+//@p Dot size | 0.005 0.08 0.016 | log | 0.0005 0.8
 //@p Angle | 0 90 30 | deg
-//@p Contrast | 0.5 3 1.3
+//@p Contrast | 0.5 3 1.3 | number | 0.05 30
 //@p Ink | 0 2 0 | choice: Image colors, Black on white, Color on black
 //@p Shape | 0 2 0 | choice: Dots, Lines, Squares
 #version 460 core

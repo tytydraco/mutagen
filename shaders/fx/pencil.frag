@@ -1,6 +1,6 @@
 //@ Pencil sketch | Stylize
 //@p Softness | 0.002 0.04 0.01
-//@p Darkness | 0.5 4 1.6
+//@p Darkness | 0.5 4 1.6 | number | 0.05 40
 //@p Stroke texture | 0 1 0.5
 //@p Stroke angle | 0 180 50 | deg
 //@p Color | 0 1 0

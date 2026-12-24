@@ -1,7 +1,7 @@
 //@ Water reflection | Distort
 //@p Waterline | 0.2 0.9 0.6
-//@p Ripple | 0 0.1 0.025
-//@p Wave size | 5 120 40 | log
+//@p Ripple | 0 0.1 0.025 | number | 0 1
+//@p Wave size | 5 120 40 | log | 0.5 1200
 //@p Darkness | 0 1 0.3
 //@p Hue | 0 1 0.55 | hue
 #version 460 core

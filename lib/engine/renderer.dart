@@ -151,6 +151,14 @@ class Renderer {
       s.setImageSampler(0, src, filterQuality: ui.FilterQuality.low);
       return _draw(s, src.width, src.height);
     }
+    // Flutter caps the radius. Past that, blur a smaller copy instead, which
+    // looks the same and keeps previews and exports alike.
+    if (sigma > 300) {
+      final small = resize(src, math.max(1, src.width ~/ 2), math.max(1, src.height ~/ 2));
+      final out = _blur(small, sigma / 2);
+      small.dispose();
+      return out;
+    }
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec);
     final rect = ui.Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble());

@@ -1,8 +1,8 @@
 //@ Split tone | Color
 //@p Shadow hue | 0 1 0.6 | hue
-//@p Shadow strength | 0 1 0.5
+//@p Shadow strength | 0 1 0.5 | number | 0 10
 //@p Highlight hue | 0 1 0.1 | hue
-//@p Highlight strength | 0 1 0.5
+//@p Highlight strength | 0 1 0.5 | number | 0 10
 //@p Balance | 0.1 0.9 0.5
 #version 460 core
 #include "lib.glsl"

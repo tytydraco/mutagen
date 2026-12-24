@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mutagen/engine/blend.dart';
+import 'package:mutagen/engine/filter.dart';
 import 'package:mutagen/engine/filters.g.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/session.dart';
@@ -253,6 +254,50 @@ void main() {
     await tester.enterText(find.byType(TextField), 's');
     await settle(tester);
     expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the slider range setting lets sliders go further', (tester) async {
+    await open(tester);
+    final strength = filterById['bloom']!.params[2];
+    Slider slider() => tester.widget<Slider>(find.byType(Slider).at(2));
+    Gene gene() => s.genome.genes.single;
+    Future<void> toTheEnd() async {
+      await tester.tap(strip('Bloom'));
+      await settle(tester);
+      slider().onChanged!(1);
+      await settle(tester, 5);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+    }
+
+    s.apply(Genome([Gene(filterId: 'bloom')]), 'Bloom');
+    await settle(tester, 5);
+    await toTheEnd();
+    expect(gene().values[2], strength.max);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await settle(tester);
+    await tester.tap(find.text('10×'));
+    await settle(tester, 5);
+    await tester.pageBack();
+    await settle(tester);
+    await toTheEnd();
+    expect(gene().values[2], closeTo(strength.max * 10, 1e-6));
+
+    // Back to the usual range, the picture keeps what it has.
+    s.change(() => s.sliderRange = SliderRange.usual);
+    await settle(tester, 5);
+    expect(gene().values[2], closeTo(strength.max * 10, 1e-6));
+    await tester.tap(strip('Bloom'));
+    await settle(tester);
+    expect(slider().value, 1);
+    expect(find.text(strength.format(strength.max * 10)), findsOneWidget);
+    await tester.tap(find.text('Randomize'));
+    await settle(tester, 5);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(gene().values[2], inInclusiveRange(strength.min, strength.max));
     await close(tester);
   });
 }

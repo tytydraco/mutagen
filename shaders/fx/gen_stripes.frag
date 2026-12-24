@@ -1,11 +1,11 @@
 //@ Stripes and checks | Generate
 //@p Pattern | 0 3 0 | choice: Stripes, Checks, Dots, Zigzag
-//@p Size | 0.01 0.4 0.08 | log
+//@p Size | 0.01 0.4 0.08 | log | 0.0025 1.6
 //@p Angle | 0 180 45 | deg
 //@p Balance | 0.1 0.9 0.5
 //@p Hue 1 | 0 1 0.95 | hue
 //@p Hue 2 | 0 1 0.55 | hue
-//@p Saturation | 0 1 0.7
+//@p Saturation | 0 1 0.7 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

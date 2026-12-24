@@ -1,5 +1,5 @@
 //@ Dilate and erode | Stylize
-//@p Radius | 0.001 0.03 0.008
+//@p Radius | 0.001 0.03 0.008 | number | 0.001 0.3
 //@p Mode | 0 1 0 | choice: Dilate, Erode
 //@p Shape | 0 2 0 | choice: Round, Square, Star
 #version 460 core

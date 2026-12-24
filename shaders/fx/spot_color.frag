@@ -2,8 +2,8 @@
 //@p Ink 1 | 0 1 0.96 | hue
 //@p Ink 2 | 0 1 0.58 | hue
 //@p Balance | 0 1 0.5
-//@p Grain | 0 1 0.35
-//@p Misregister | 0 0.03 0.005
+//@p Grain | 0 1 0.35 | number | 0 10
+//@p Misregister | 0 0.03 0.005 | number | 0 0.3
 #version 460 core
 #include "lib.glsl"
 

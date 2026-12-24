@@ -1,7 +1,7 @@
 //@ Underwater light | Blur and light
-//@p Scale | 1 20 5 | log
-//@p Strength | 0 2 0.8
-//@p Refraction | 0 0.1 0.02
+//@p Scale | 1 20 5 | log | 0.1 200
+//@p Strength | 0 2 0.8 | number | 0 20
+//@p Refraction | 0 0.1 0.02 | number | 0 1
 //@p Hue | 0 1 0.5 | hue
 //@p Tint | 0 1 0.35
 #version 460 core

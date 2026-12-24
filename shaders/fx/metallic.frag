@@ -1,10 +1,10 @@
 //@ Liquid metal | Stylize
-//@p Smoothness | 0.001 0.04 0.01
-//@p Height | 0.5 12 4
+//@p Smoothness | 0.001 0.04 0.01 | number | 0.001 0.4
+//@p Height | 0.5 12 4 | number | 0.05 120
 //@p Light angle | 0 360 120 | deg
-//@p Shine | 0 2 1
+//@p Shine | 0 2 1 | number | 0 20
 //@p Keep color | 0 1 0.3
-//@p Reflection bands | 0 6 2
+//@p Reflection bands | 0 6 2 | number | 0 60
 //@blur 0 1
 #version 460 core
 #define BLUR

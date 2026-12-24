@@ -1,7 +1,7 @@
 //@ Clouds | Generate
-//@p Scale | 0.5 16 3 | log
-//@p Contrast | 0.5 5 1.8
-//@p Stretch | 0.1 5 1 | log
+//@p Scale | 0.5 16 3 | log | 0.125 160
+//@p Contrast | 0.5 5 1.8 | number | 0.5 50
+//@p Stretch | 0.1 5 1 | log | 0.01 50
 //@p Palette | 0 9 1 | palette
 //@p Colored | 0 1 0
 #version 460 core

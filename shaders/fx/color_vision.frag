@@ -1,7 +1,7 @@
 //@ Altered vision | Color
 //@p Kind | 0 3 0 | choice: No red cone, No green cone, No blue cone, Insect
-//@p Strength | 0 1 1
-//@p Boost | 0.5 2 1.1
+//@p Strength | 0 1 1 | number | 0 10
+//@p Boost | 0.5 2 1.1 | number | 0.25 8
 #version 460 core
 #include "lib.glsl"
 

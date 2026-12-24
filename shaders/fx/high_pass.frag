@@ -1,6 +1,6 @@
 //@ High pass | Blur and light
-//@p Radius | 0.003 0.12 0.02
-//@p Contrast | 0.5 5 1.8
+//@p Radius | 0.003 0.12 0.02 | number | 0.003 1.2
+//@p Contrast | 0.5 5 1.8 | number | 0.05 50
 //@p Color | 0 1 0.3
 //@blur 0 1
 #version 460 core

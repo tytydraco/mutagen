@@ -1,6 +1,6 @@
 //@ Edge detect | Stylize
 //@p Thickness | 0.001 0.02 0.003 | log
-//@p Strength | 0.5 8 2.5
+//@p Strength | 0.5 8 2.5 | number | 0.05 80
 //@p Style | 0 3 0 | choice: Color on black, White on black, Black on white, Signed
 //@p Cutoff | 0 0.6 0.08
 #version 460 core

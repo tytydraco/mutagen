@@ -1,9 +1,9 @@
 //@ God rays | Blur and light
 //@p Center X | -0.2 1.2 0.5
 //@p Center Y | -0.2 1.2 0.15
-//@p Length | 0.2 1 0.7
+//@p Length | 0.2 1 0.7 | number | 0.02 10
 //@p Threshold | 0 0.9 0.5
-//@p Strength | 0 3 1.3
+//@p Strength | 0 3 1.3 | number | 0 30
 //@p Hue | 0 1 0.12 | hue
 //@p Tint | 0 1 0.3
 #version 460 core

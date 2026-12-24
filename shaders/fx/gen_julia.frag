@@ -1,9 +1,9 @@
 //@ Julia fractal | Generate
-//@p C real | -1 0.5 -0.74
-//@p C imaginary | -0.8 0.8 0.18
-//@p Zoom | 0.5 12 1 | log
+//@p C real | -1 0.5 -0.74 | number | -10 5
+//@p C imaginary | -0.8 0.8 0.18 | number | -8 8
+//@p Zoom | 0.5 12 1 | log | 0.05 120
 //@p Palette | 0 9 9 | palette
-//@p Color cycles | 0.5 8 2
+//@p Color cycles | 0.5 8 2 | number | 0.05 80
 //@p Rotation | 0 360 0 | deg
 #version 460 core
 #include "lib.glsl"

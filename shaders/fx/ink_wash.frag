@@ -1,6 +1,6 @@
 //@ Ink wash | Stylize
-//@p Flow | 0 0.08 0.02
-//@p Washes | 2 8 4 | int
+//@p Flow | 0 0.08 0.02 | number | 0 0.8
+//@p Washes | 2 8 4 | int | 2 80
 //@p Dry edge | 0 1 0.5
 //@p Ink hue | 0 1 0.6 | hue
 //@p Ink color | 0 1 0.15

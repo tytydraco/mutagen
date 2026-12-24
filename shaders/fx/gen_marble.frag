@@ -1,8 +1,8 @@
 //@ Marble | Generate
 //@p Palette | 0 9 5 | palette
-//@p Veins | 1 20 5
-//@p Swirl | 0 8 3
-//@p Scale | 0.5 8 2 | log
+//@p Veins | 1 20 5 | number | 0.1 200
+//@p Swirl | 0 8 3 | number | 0 80
+//@p Scale | 0.5 8 2 | log | 0.05 80
 //@p Angle | 0 180 30 | deg
 #version 460 core
 #include "lib.glsl"

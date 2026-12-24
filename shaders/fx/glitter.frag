@@ -1,6 +1,6 @@
 //@ Glitter | Blur and light
-//@p Size | 0.004 0.05 0.012 | log
-//@p Amount | 0 1 0.4
+//@p Size | 0.004 0.05 0.012 | log | 0.0004 0.5
+//@p Amount | 0 1 0.4 | number | 0 2
 //@p Bright areas only | 0 1 0.6
 //@p Color | 0 1 0.3
 //@p Star points | 0 1 0.6

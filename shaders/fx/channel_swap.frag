@@ -1,6 +1,6 @@
 //@ Channel swap | Color
 //@p Order | 0 4 0 | choice: GBR, BRG, GRB, RBG, BGR
-//@p Amount | 0 1 1
+//@p Amount | 0 1 1 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

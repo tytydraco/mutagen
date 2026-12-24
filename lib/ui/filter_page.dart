@@ -155,6 +155,7 @@ class _FilterPageState extends State<FilterPage> {
         ParamControl(
           spec: p,
           value: gene.values[i],
+          stretch: widget.session.sliderRange.stretch,
           onStart: () {},
           onChanged: (v) => _set(gene.withValue(i, v)),
           onBrowse: () => _browse(p.name, [
@@ -186,12 +187,12 @@ class _FilterPageState extends State<FilterPage> {
         _fraction('Position', gene.maskPosition, (v) => gene.copyWith(maskPosition: v)),
         _fraction('Edge softness', gene.maskSoftness, (v) => gene.copyWith(maskSoftness: v)),
         if (mask.scaled)
-          LabeledSlider(
-            label: 'Scale',
-            valueText: gene.maskScale.toStringAsFixed(1),
-            value: gene.maskScale / 20,
+          ParamControl(
+            spec: maskScaleSpec,
+            value: gene.maskScale,
+            stretch: widget.session.sliderRange.stretch,
             onStart: () {},
-            onChanged: (t) => _set(gene.copyWith(maskScale: math.max(0.5, t * 20))),
+            onChanged: (v) => _set(gene.copyWith(maskScale: v)),
           ),
         if (mask.hasAngle)
           LabeledSlider(

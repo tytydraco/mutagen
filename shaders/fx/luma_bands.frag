@@ -1,7 +1,7 @@
 //@ Brightness bands | Color
-//@p Bands | 2 20 7
+//@p Bands | 2 20 7 | number | 0.2 200
 //@p Edge darkness | 0 1 0.5
-//@p Hue step | 0 0.5 0.08
+//@p Hue step | 0 0.5 0.08 | number | 0 1
 //@p Phase | 0 1 0
 #version 460 core
 #include "lib.glsl"

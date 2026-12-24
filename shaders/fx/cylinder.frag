@@ -1,8 +1,8 @@
 //@ Cylinder and bow | Distort
-//@p Curve | -1 1 0.6
+//@p Curve | -1 1 0.6 | number | -10 10
 //@p Angle | 0 180 0 | deg
-//@p Repeat | 1 6 1 | int
-//@p Shading | 0 1 0.5
+//@p Repeat | 1 6 1 | int | 1 60
+//@p Shading | 0 1 0.5 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

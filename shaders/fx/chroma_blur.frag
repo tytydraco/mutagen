@@ -1,7 +1,7 @@
 //@ Color bleed blur | Blur and light
-//@p Radius | 0.003 0.12 0.03 | log
-//@p Bleed | 0 1 1
-//@p Saturation | 0.5 4 1.6
+//@p Radius | 0.003 0.12 0.03 | log | 0.003 1.2
+//@p Bleed | 0 1 1 | number | 0 10
+//@p Saturation | 0.5 4 1.6 | number | 0.05 40
 //@blur 0 1
 #version 460 core
 #define BLUR

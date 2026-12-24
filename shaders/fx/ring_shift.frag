@@ -1,5 +1,5 @@
 //@ Rotated rings | Distort
-//@p Rings | 2 40 9 | int
+//@p Rings | 2 40 9 | int | 2 400
 //@p Rotation | 0 180 40 | deg
 //@p Pattern | 0 2 0 | choice: Random, Alternate, Spiral
 //@p Center X | 0 1 0.5

@@ -1,8 +1,8 @@
 //@ Engraving | Stylize
-//@p Line spacing | 0.004 0.06 0.012 | log
+//@p Line spacing | 0.004 0.06 0.012 | log | 0.0004 0.6
 //@p Angle | 0 180 45 | deg
-//@p Wobble | 0 1 0.35
-//@p Follow brightness | 0 1 0.5
+//@p Wobble | 0 1 0.35 | number | 0 10
+//@p Follow brightness | 0 1 0.5 | number | 0 10
 //@p Ink hue | 0 1 0.6 | hue
 //@p Ink color | 0 1 0.3
 //@p Colored paper | 0 1 0

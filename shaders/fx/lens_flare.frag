@@ -1,10 +1,10 @@
 //@ Lens flare | Blur and light
 //@p X | 0 1 0.3
 //@p Y | 0 1 0.25
-//@p Strength | 0 2 1
+//@p Strength | 0 2 1 | number | 0 20
 //@p Hue | 0 1 0.08 | hue
 //@p Ghosts | 0 1 0.6
-//@p Rays | 0 1 0.5
+//@p Rays | 0 1 0.5 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

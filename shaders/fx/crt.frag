@@ -1,9 +1,9 @@
 //@ CRT screen | Glitch
-//@p Line size | 0.003 0.03 0.007 | log
+//@p Line size | 0.003 0.03 0.007 | log | 0.0003 0.3
 //@p Scanlines | 0 1 0.5
 //@p Color mask | 0 1 0.4
-//@p Curvature | 0 1 0.3
-//@p Glow | 0 1 0.4
+//@p Curvature | 0 1 0.3 | number | 0 10
+//@p Glow | 0 1 0.4 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

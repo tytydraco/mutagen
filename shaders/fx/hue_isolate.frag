@@ -1,9 +1,9 @@
 //@ Isolate a hue | Color
 //@p Hue | 0 1 0.02 | hue
-//@p Width | 0.02 0.4 0.12
+//@p Width | 0.02 0.4 0.12 | number | 0.002 0.8
 //@p Softness | 0.01 0.2 0.06
 //@p Remaining color | 0 1 0
-//@p Boost | 1 3 1.3
+//@p Boost | 1 3 1.3 | number | 0.1 30
 #version 460 core
 #include "lib.glsl"
 

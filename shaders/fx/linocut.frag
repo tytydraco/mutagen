@@ -1,10 +1,10 @@
 //@ Linocut | Stylize
-//@p Cut size | 0.006 0.05 0.016 | log
+//@p Cut size | 0.006 0.05 0.016 | log | 0.0006 0.5
 //@p Level | 0.1 0.9 0.5
-//@p Follow shapes | 0 1 0.7
+//@p Follow shapes | 0 1 0.7 | number | 0 10
 //@p Ink hue | 0 1 0 | hue
 //@p Ink color | 0 1 0
-//@p Smoothness | 0.002 0.03 0.008
+//@p Smoothness | 0.002 0.03 0.008 | number | 0.002 0.3
 //@blur 5 1
 #version 460 core
 #define BLUR

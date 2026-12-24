@@ -1,5 +1,5 @@
 //@ Split channel blur | Blur and light
-//@p Radius | 0.003 0.1 0.02 | log
+//@p Radius | 0.003 0.1 0.02 | log | 0.003 1
 //@p Red | 0 1 1
 //@p Green | 0 1 0
 //@p Blue | 0 1 0.5

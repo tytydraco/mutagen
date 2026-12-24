@@ -1,6 +1,6 @@
 //@ Colorize | Color
 //@p Hue | 0 1 0.55 | hue
-//@p Saturation | 0 1 0.6
+//@p Saturation | 0 1 0.6 | number | 0 10
 //@p Lightness | -0.5 0.5 0
 #version 460 core
 #include "lib.glsl"

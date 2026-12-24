@@ -1,10 +1,10 @@
 //@ Light streaks | Blur and light
-//@p Length | 0.05 0.8 0.35
+//@p Length | 0.05 0.8 0.35 | number | 0.005 8
 //@p Angle | 0 180 0 | deg
 //@p Threshold | 0.1 0.95 0.6
-//@p Strength | 0 4 1.6
+//@p Strength | 0 4 1.6 | number | 0 40
 //@p Hue | 0 1 0.58 | hue
-//@p Points | 1 4 1 | int
+//@p Points | 1 4 1 | int | 1 40
 #version 460 core
 #include "lib.glsl"
 

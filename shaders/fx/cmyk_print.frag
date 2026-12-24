@@ -1,8 +1,8 @@
 //@ CMYK print | Stylize
-//@p Dot size | 0.004 0.06 0.012 | log
+//@p Dot size | 0.004 0.06 0.012 | log | 0.0004 0.6
 //@p Angle | 0 90 0 | deg
-//@p Ink density | 0.5 1.6 1
-//@p Misalignment | 0 0.03 0.004
+//@p Ink density | 0.5 1.6 1 | number | 0.05 16
+//@p Misalignment | 0 0.03 0.004 | number | 0 0.3
 //@p Paper | 0 1 0.3
 #version 460 core
 #include "lib.glsl"

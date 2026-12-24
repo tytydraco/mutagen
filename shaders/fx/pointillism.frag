@@ -1,6 +1,6 @@
 //@ Pointillism | Stylize
-//@p Dot size | 0.006 0.08 0.02 | log
-//@p Color scatter | 0 1 0.35
+//@p Dot size | 0.006 0.08 0.02 | log | 0.0006 0.8
+//@p Color scatter | 0 1 0.35 | number | 0 10
 //@p Paper | 0 1 0.95
 //@p Layers | 1 5 4 | int
 #version 460 core

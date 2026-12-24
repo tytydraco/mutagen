@@ -1,6 +1,6 @@
 //@ Zoom echo | Distort
 //@p Copies | 2 14 6 | int
-//@p Scale step | 0.5 0.97 0.8
+//@p Scale step | 0.5 0.97 0.8 | number | 0.05 9.7
 //@p Rotation step | -90 90 8 | deg
 //@p Combine | 0 3 0 | choice: Average, Lighten, Darken, Difference
 //@p Hue step | 0 1 0

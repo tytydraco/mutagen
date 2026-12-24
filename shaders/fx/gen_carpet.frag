@@ -1,9 +1,9 @@
 //@ Square fractal | Generate
-//@p Depth | 1 6 4 | int
+//@p Depth | 1 6 4 | int | 1 60
 //@p Rotation step | 0 90 0 | deg
-//@p Hole size | 0.1 0.45 0.1667
+//@p Hole size | 0.1 0.45 0.1667 | number | 0.05 0.45
 //@p Palette | 0 9 3 | palette
-//@p Zoom | 0.3 4 1 | log
+//@p Zoom | 0.3 4 1 | log | 0.03 4
 #version 460 core
 #include "lib.glsl"
 

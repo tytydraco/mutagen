@@ -1,8 +1,8 @@
 //@ Rain on glass | Blur and light
-//@p Drop size | 0.02 0.2 0.06 | log
+//@p Drop size | 0.02 0.2 0.06 | log | 0.002 2
 //@p Amount | 0 1 0.6
-//@p Steam | 0.002 0.05 0.012
-//@p Refraction | 0 1 0.6
+//@p Steam | 0.002 0.05 0.012 | number | 0.002 0.5
+//@p Refraction | 0 1 0.6 | number | 0 10
 //@blur 2 1
 #version 460 core
 #define BLUR

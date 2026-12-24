@@ -1,6 +1,6 @@
 //@ Brightness and contrast | Color
-//@p Brightness | -0.5 0.5 0
-//@p Contrast | -0.8 2 0.4
+//@p Brightness | -0.5 0.5 0 | number | -1 1
+//@p Contrast | -0.8 2 0.4 | number | -8 20
 //@p Pivot | 0.1 0.9 0.5
 #version 460 core
 #include "lib.glsl"

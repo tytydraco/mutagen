@@ -1,6 +1,6 @@
 //@ Vignette | Blur and light
-//@p Amount | -1 1 0.7
-//@p Size | 0.1 1 0.45
+//@p Amount | -1 1 0.7 | number | -10 10
+//@p Size | 0.1 1 0.45 | number | 0.01 1
 //@p Softness | 0.05 1 0.5
 //@p Roundness | 0 1 0.6
 //@p Hue | 0 1 0.7 | hue

@@ -1,9 +1,9 @@
 //@ Signal tear | Glitch
-//@p Strength | 0 0.6 0.15
+//@p Strength | 0 0.6 0.15 | number | 0 6
 //@p Position | 0 1 0.5
-//@p Height | 0.02 1 0.25
-//@p Jitter | 0 1 0.5
-//@p Color split | 0 1 0.4
+//@p Height | 0.02 1 0.25 | number | 0.005 10
+//@p Jitter | 0 1 0.5 | number | 0 10
+//@p Color split | 0 1 0.4 | number | 0 10
 #version 460 core
 #include "lib.glsl"
 

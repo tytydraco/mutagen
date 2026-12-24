@@ -1,5 +1,5 @@
 //@ Plaid | Generate
-//@p Size | 0.05 0.6 0.25
+//@p Size | 0.05 0.6 0.25 | number | 0.005 6
 //@p Hue 1 | 0 1 0 | hue
 //@p Hue 2 | 0 1 0.35 | hue
 //@p Rotation | 0 90 0 | deg

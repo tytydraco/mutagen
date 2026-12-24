@@ -1,8 +1,8 @@
 //@ Op art | Generate
-//@p Checks | 4 40 14
-//@p Bulge | -1 1 0.7
-//@p Bulge size | 0.1 1 0.45
-//@p Swirl | -3 3 0
+//@p Checks | 4 40 14 | number | 0.4 400
+//@p Bulge | -1 1 0.7 | number | -10 10
+//@p Bulge size | 0.1 1 0.45 | number | 0.05 10
+//@p Swirl | -3 3 0 | number | -30 30
 //@p Hue | 0 1 0 | hue
 //@p Color | 0 1 0
 #version 460 core

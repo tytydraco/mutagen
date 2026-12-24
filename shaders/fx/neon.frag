@@ -1,7 +1,7 @@
 //@ Neon edges | Stylize
 //@p Thickness | 0.001 0.015 0.003 | log
-//@p Glow | 0.003 0.05 0.015
-//@p Brightness | 0.5 8 3
+//@p Glow | 0.003 0.05 0.015 | number | 0.00075 0.5
+//@p Brightness | 0.5 8 3 | number | 0.05 80
 //@p Hue shift | 0 360 0 | deg
 //@p Background | 0 1 0.15
 //@blur 1 1

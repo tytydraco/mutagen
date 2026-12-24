@@ -1,6 +1,6 @@
 //@ Datamosh | Glitch
-//@p Block size | 0.01 0.12 0.04 | log
-//@p Drag | 0 0.1 0.03
+//@p Block size | 0.01 0.12 0.04 | log | 0.001 1.2
+//@p Drag | 0 0.1 0.03 | number | 0 1
 //@p Spread | 0 1 0.6
 //@p Direction | 0 360 200 | deg
 //@passes 8

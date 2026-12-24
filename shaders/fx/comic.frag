@@ -1,8 +1,8 @@
 //@ Comic book | Stylize
-//@p Dot size | 0.006 0.05 0.014 | log
-//@p Outline | 0 8 4
-//@p Color steps | 2 6 3 | int
-//@p Saturation | 0.5 2.5 1.6
+//@p Dot size | 0.006 0.05 0.014 | log | 0.0006 0.5
+//@p Outline | 0 8 4 | number | 0 80
+//@p Color steps | 2 6 3 | int | 2 60
+//@p Saturation | 0.5 2.5 1.6 | number | 0.05 5
 //@p Yellowed paper | 0 1 0.4
 //@blur 0 0.4
 #version 460 core

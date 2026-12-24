@@ -1,7 +1,7 @@
 //@ Nested circles | Stylize
-//@p Size | 0.02 0.3 0.08 | log
-//@p Rings | 1 5 3 | int
-//@p Color contrast | 0 1 0.4
+//@p Size | 0.02 0.3 0.08 | log | 0.015 3
+//@p Rings | 1 5 3 | int | 1 50
+//@p Color contrast | 0 1 0.4 | number | 0 10
 //@p Background | 0 1 0.05
 #version 460 core
 #include "lib.glsl"

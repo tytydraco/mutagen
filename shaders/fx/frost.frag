@@ -1,7 +1,7 @@
 //@ Frost | Texture
 //@p Amount | 0 1 0.5
-//@p Crystal size | 1 20 6 | log
-//@p Refraction | 0 0.1 0.03
+//@p Crystal size | 1 20 6 | log | 0.1 200
+//@p Refraction | 0 0.1 0.03 | number | 0 1
 //@p From edges | 0 1 0.8
 #version 460 core
 #include "lib.glsl"
