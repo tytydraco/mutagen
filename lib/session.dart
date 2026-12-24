@@ -48,7 +48,7 @@ enum PreviewQuality {
 }
 
 /// How the list of filters is laid out.
-enum FilterView { carousel, grid }
+enum GalleryView { carousel, grid }
 
 /// Lines over the picture to compose by. Never saved into it.
 enum Guides {
@@ -80,7 +80,10 @@ class Session extends ChangeNotifier {
   /// Counts moves through the history, so that a slow one can be overtaken.
   int _move = 0;
 
-  FilterView view = FilterView.grid;
+  GalleryView view = GalleryView.grid;
+
+  /// The same for blend modes and other choices within a filter.
+  GalleryView choiceView = GalleryView.carousel;
   PreviewQuality quality = PreviewQuality.normal;
   Guides guides = Guides.none;
   bool saveAsJpeg = false;
@@ -168,7 +171,8 @@ class Session extends ChangeNotifier {
   }
 
   bool _restoreSettings(dynamic j) {
-    view = FilterView.values.asNameMap()[j['view']] ?? view;
+    view = GalleryView.values.asNameMap()[j['view']] ?? view;
+    choiceView = GalleryView.values.asNameMap()[j['choiceView']] ?? choiceView;
     quality = PreviewQuality.values.asNameMap()[j['quality']] ?? quality;
     guides = Guides.values.asNameMap()[j['guides']] ?? guides;
     saveAsJpeg = j['jpeg'] == true;
@@ -199,6 +203,7 @@ class Session extends ChangeNotifier {
     }
     await _prefs?.setString('settings', jsonEncode({
       'view': view.name,
+      'choiceView': choiceView.name,
       'quality': quality.name,
       'guides': guides.name,
       'jpeg': saveAsJpeg,

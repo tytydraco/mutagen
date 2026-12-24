@@ -1,60 +1,71 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../engine/filter.dart';
 import '../session.dart';
+import 'gallery.dart';
 import 'images.dart';
-import 'previews.dart';
 import 'theme.dart';
 
-/// Filters one at a time, large, in a row that loops around. The middle one is
+/// Previews one at a time, large, in a row that loops around. The middle one is
 /// redrawn sharply once it comes to rest.
-class FilterCarousel extends StatefulWidget {
-  const FilterCarousel({
+class Carousel<T> extends StatefulWidget {
+  const Carousel({
     super.key,
     required this.session,
     required this.items,
     required this.small,
     required this.sharp,
-    required this.onAdd,
-    required this.onAdjust,
+    required this.actions,
+    required this.onEnter,
     required this.onFullScreen,
+    this.isSelected,
+    this.takesFocus = true,
   });
 
   final Session session;
-  final List<PreviewItem<FilterSpec>> items;
+  final List<PreviewItem<T>> items;
 
-  /// The picture so far, and the picture before any filter.
-  final ({ui.Image base, ui.Image original}) small;
-  final ({ui.Image base, ui.Image original})? sharp;
-  final ValueChanged<FilterSpec> onAdd, onAdjust, onFullScreen;
+  /// What the previews are drawn over, quickly and then in detail.
+  final Pictures small;
+  final Pictures? sharp;
+
+  /// The buttons below the middle preview.
+  final List<Widget> Function(T) actions;
+  final ValueChanged<T> onEnter, onFullScreen;
+
+  /// The one in use, which is where the row starts.
+  final bool Function(T)? isSelected;
+
+  /// Whether the arrow keys work right away.
+  final bool takesFocus;
 
   @override
-  State<FilterCarousel> createState() => _FilterCarouselState();
+  State<Carousel<T>> createState() => _CarouselState<T>();
 }
 
-class _FilterCarouselState extends State<FilterCarousel> {
+class _CarouselState<T> extends State<Carousel<T>> {
   // Nobody swipes this far back, so the row seems to have no start.
   static const _laps = 1000;
 
-  late int _page = widget.items.length * _laps;
+  late int _page = widget.items.length * _laps + math.max(0, widget.items.indexWhere((i) => _isSelected(i.value)));
   PageController? _controller;
   Timer? _rest;
   bool _resting = true, _before = false;
   final _focus = FocusNode();
 
-  PreviewItem<FilterSpec> _item(int page) => widget.items[page % widget.items.length];
+  PreviewItem<T> _item(int page) => widget.items[page % widget.items.length];
+
+  bool _isSelected(T value) => widget.isSelected?.call(value) ?? false;
 
   @override
   void initState() {
     super.initState();
-    _focus.requestFocus();
+    if (widget.takesFocus) _focus.requestFocus();
   }
 
   @override
@@ -94,7 +105,7 @@ class _FilterCarouselState extends State<FilterCarousel> {
           bindings: {
             const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
             const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
-            const SingleActivator(LogicalKeyboardKey.enter): () => widget.onAdd(now.value),
+            const SingleActivator(LogicalKeyboardKey.enter): () => widget.onEnter(now.value),
           },
           child: Focus(
             focusNode: _focus,
@@ -118,8 +129,8 @@ class _FilterCarouselState extends State<FilterCarousel> {
                   ),
                 ),
                 if (box.maxWidth >= 600) ...[
-                  Align(alignment: Alignment.centerLeft, child: _arrow(Icons.chevron_left, 'Previous filter', -1)),
-                  Align(alignment: Alignment.centerRight, child: _arrow(Icons.chevron_right, 'Next filter', 1)),
+                  Align(alignment: Alignment.centerLeft, child: _arrow(Icons.chevron_left, 'Previous', -1)),
+                  Align(alignment: Alignment.centerRight, child: _arrow(Icons.chevron_right, 'Next', 1)),
                 ],
               ]);
             }),
@@ -134,21 +145,18 @@ class _FilterCarouselState extends State<FilterCarousel> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          Text('${now.value.category}, ${_page % widget.items.length + 1} of ${widget.items.length}',
+          Text(
+              [
+                ?now.group,
+                '${_page % widget.items.length + 1} of ${widget.items.length}',
+                if (_isSelected(now.value)) 'in use',
+              ].join(', '),
               style: const TextStyle(fontSize: 13, color: inkSoft)),
         ]),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          FilledButton.tonalIcon(
-              onPressed: () => widget.onAdjust(now.value),
-              icon: const Icon(Icons.tune, size: 20),
-              label: const Text('Adjust')),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-              onPressed: () => widget.onAdd(now.value), icon: const Icon(Icons.add, size: 20), label: const Text('Add')),
-        ]),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 8, children: widget.actions(now.value)),
       ),
     ]);
   }
@@ -160,7 +168,7 @@ class _FilterCarouselState extends State<FilterCarousel> {
 
   Widget _tile(PageController controller, int i) {
     final item = _item(i), isNow = i == _page;
-    Widget draw(({ui.Image base, ui.Image original}) p, {required bool queued}) => GenomeImage(
+    Widget draw(Pictures p, {required bool queued}) => GenomeImage(
         renderer: widget.session.renderer,
         genome: item.genome,
         base: p.base,

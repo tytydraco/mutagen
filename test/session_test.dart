@@ -89,7 +89,7 @@ void main() {
     });
     var s = Session();
     await s.start();
-    expect((s.view, s.guides, s.saveAsJpeg), (FilterView.grid, Guides.thirds, true));
+    expect((s.view, s.guides, s.saveAsJpeg), (GalleryView.grid, Guides.thirds, true));
     expect(s.genome.genes.map((g) => g.filterId), ['swirl', 'invert']);
     expect((s.work.width, s.undoLabel), (80, 'Step 3'));
     await s.undo();

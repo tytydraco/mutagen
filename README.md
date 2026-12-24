@@ -22,7 +22,7 @@ To add a filter, see [ADDING_FILTERS.md](ADDING_FILTERS.md).
 
 On a computer: Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+O opens a picture and
 Ctrl+S saves. In the carousel, the left and right arrows move and Enter adds the
-filter. On a Mac, use Cmd.
+filter, or uses the choice. On a Mac, use Cmd.
 
 ## The web version
 

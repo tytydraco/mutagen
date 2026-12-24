@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/canvas.dart';
 import '../engine/filter.dart';
-import '../engine/filters.g.dart';
 import '../engine/genome.dart';
 import '../platform/platform.dart' as platform;
 import '../session.dart';
@@ -234,25 +233,19 @@ class _EditorPageState extends State<EditorPage> {
     );
     final filters = _FilterStrip(session: s, onEdit: _edit, onFlatten: _flatten);
     final isPhone = MediaQuery.sizeOf(context).width < 800;
-    final scrolls = isPhone && s.view == FilterView.grid;
-    final browser = Column(children: [
-      _ViewSwitch(session: s),
-      Expanded(
-        child: FilterBrowser(
-          key: _browser,
-          session: s,
-          genome: s.genome,
-          onPick: _tryOut,
-          onAdd: _add,
-          onFullScreen: (f) => showFullScreen(context, s, _with(f)),
-          primary: scrolls ? true : null,
-          onSearch: () => _scrollTo((p) => p.maxScrollExtent),
-        ),
-      ),
-    ]);
+    final scrolls = isPhone && s.view == GalleryView.grid;
+    final browser = FilterBrowser(
+      key: _browser,
+      session: s,
+      onPick: _tryOut,
+      onAdd: _add,
+      onFullScreen: (f) => showFullScreen(context, s, _with(f)),
+      primary: scrolls ? true : null,
+      onSearch: () => _scrollTo((p) => p.maxScrollExtent),
+    );
 
     // The carousel's middle picture takes the place of the one on top.
-    if (s.view == FilterView.carousel) return Column(children: [bar, Expanded(child: browser), filters]);
+    if (s.view == GalleryView.carousel) return Column(children: [bar, Expanded(child: browser), filters]);
 
     final picture = PictureView(session: s, genome: s.genome, wheel: !isPhone);
     if (!isPhone) {
@@ -417,30 +410,6 @@ class _FilterStrip extends StatelessWidget {
       ]),
     );
   }
-}
-
-/// Switches between the two ways to look through the filters.
-class _ViewSwitch extends StatelessWidget {
-  const _ViewSwitch({required this.session});
-
-  final Session session;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-        child: SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<FilterView>(
-            segments: [
-              const ButtonSegment(value: FilterView.carousel, label: Text('Carousel')),
-              ButtonSegment(value: FilterView.grid, label: Text('All ${allFilters.length} filters')),
-            ],
-            selected: {session.view},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) => session.change(() => session.view = v.first),
-          ),
-        ),
-      );
 }
 
 /// How to save the picture. Pops with true to go ahead.

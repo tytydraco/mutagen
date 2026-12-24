@@ -6,7 +6,7 @@ import '../engine/blend.dart';
 import '../engine/genome.dart';
 import '../session.dart';
 import 'controls.dart';
-import 'previews.dart';
+import 'gallery.dart';
 import 'theme.dart';
 import 'zoom_view.dart';
 
@@ -41,46 +41,55 @@ enum _Tab {
 
 class _FilterPageState extends State<FilterPage> {
   late Genome _g = widget.genome;
-  late final _original = widget.session.thumb.clone();
   final _rng = math.Random();
   _Tab _tab = _Tab.settings;
 
   int get _i => widget.index;
   Gene get _gene => _g.genes[_i];
 
-  @override
-  void dispose() {
-    _original.dispose();
-    super.dispose();
-  }
-
   void _set(Gene g) => setState(() => _g = _g.replace(_i, g));
 
   void _done() => Navigator.pop(context, widget.isNew || !identical(_g, widget.genome) ? _g : null);
 
-  /// Opens a page of different versions of the filter, each drawn as the whole
-  /// picture would come out with it.
+  /// Opens a gallery of different versions of the filter, each drawn as the
+  /// whole picture would come out with it.
   Future<void> _browse(String title, List<_Option> options) async {
-    final renderer = widget.session.renderer;
-    final after = _g.genes.sublist(_i + 1), now = _gene;
-    final base = await renderer.render(Genome(_g.genes.sublist(0, _i)), _original);
-    if (!mounted) return base.dispose();
-    final route = MaterialPageRoute<Gene>(
-      builder: (_) => PreviewPage<Gene>(
-        title: title,
-        renderer: renderer,
-        base: base,
-        original: _original,
-        isSelected: (g) => identical(g, now),
-        items: [
-          for (final o in options)
-            PreviewItem(o.gene, Genome([o.gene.copyWith(enabled: true), ...after]), o.label, group: o.group),
-        ],
-      ),
+    final session = widget.session, g = _g, now = _gene;
+    final before = Genome(g.genes.sublist(0, _i)), after = g.genes.sublist(_i + 1);
+    final items = [
+      for (final o in options)
+        PreviewItem(o.gene, Genome([o.gene.copyWith(enabled: true), ...after]), o.label, group: o.group),
+    ];
+    final gene = await Navigator.push(
+      context,
+      MaterialPageRoute<Gene>(builder: (context) {
+        void use(Gene v) => Navigator.pop(context, v);
+        return Scaffold(
+          appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
+          body: SafeArea(
+            child: ListenableBuilder(
+              listenable: session,
+              builder: (context, _) => Gallery<Gene>(
+                session: session,
+                genome: before,
+                items: items,
+                view: session.choiceView,
+                onView: (v) => session.change(() => session.choiceView = v),
+                isSelected: (v) => identical(v, now),
+                onPick: use,
+                actions: (v) => [
+                  FilledButton.icon(
+                      onPressed: () => use(v), icon: const Icon(Icons.check, size: 20), label: const Text('Use this')),
+                ],
+                onEnter: use,
+                onFullScreen: (v) =>
+                    showFullScreen(context, session, g.replace(_i, v.copyWith(enabled: true))),
+              ),
+            ),
+          ),
+        );
+      }),
     );
-    final gene = await Navigator.push(context, route);
-    // The page is still sliding away and may yet draw from this image.
-    route.completed.then((_) => base.dispose());
     if (gene != null && mounted) _set(gene);
   }
 

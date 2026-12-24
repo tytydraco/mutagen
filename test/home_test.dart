@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/filters.g.dart';
+import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/session.dart';
 import 'package:mutagen/ui/editor_page.dart';
 import 'package:mutagen/ui/filter_page.dart';
@@ -59,6 +60,8 @@ void main() {
     await tester.tap(find.text('Blend'));
     await settle(tester);
     await tester.tap(find.widgetWithText(TextButton, 'Normal'));
+    await settle(tester);
+    await tester.tap(find.text('All ${BlendKind.values.length}'));
     await settle(tester);
     await tester.tap(find.text('Multiply'));
     await settle(tester);
@@ -181,6 +184,75 @@ void main() {
     expect(s.genome.genes, isEmpty);
     await tester.tap(find.text(all));
     await settle(tester, 5);
+    await close(tester);
+  });
+
+  testWidgets('blend modes, areas and changes have the same carousel', (tester) async {
+    await open(tester);
+    s.apply(Genome([Gene(filterId: 'invert'), Gene(filterId: 'swirl')]), 'Two');
+    await settle(tester, 5);
+    await tester.tap(strip('Invert'));
+    await settle(tester);
+
+    // Opens at the one in use, and swiping back from the first loops around.
+    Future<void> swipeAndUse(String now, int count, String expected) async {
+      await tester.tap(find.widgetWithText(TextButton, now));
+      await settle(tester);
+      expect(find.textContaining('1 of $count, in use'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(200, 0));
+      await settle(tester);
+      expect(find.textContaining('$count of $count'), findsOneWidget);
+      await tester.tap(find.text('Use this'));
+      await settle(tester);
+      expect(find.widgetWithText(TextButton, expected), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Blend'));
+    await settle(tester, 5);
+    await swipeAndUse('Normal', BlendKind.values.length, blendsByGroup.last.label);
+    await swipeAndUse('Everything', AffectKind.values.length, AffectKind.values.last.label);
+    await tester.tap(find.text('Area'));
+    await settle(tester, 5);
+    await swipeAndUse('Everywhere', MaskKind.values.length, MaskKind.values.last.label);
+
+    // It comes back to the choice, a category narrows it, and the picture can
+    // fill the screen.
+    await tester.tap(find.widgetWithText(TextButton, MaskKind.values.last.label));
+    await settle(tester);
+    final n = MaskKind.values.length;
+    expect(find.text('$n of $n, in use'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.byType(PageView)));
+    await settle(tester);
+    expect(find.byTooltip('Close'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.tap(find.text('Blend'));
+    await settle(tester, 5);
+    await tester.tap(find.widgetWithText(TextButton, blendsByGroup.last.label));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Darken'));
+    await settle(tester);
+    final darken = blendsByGroup.where((b) => b.group == 'Darken');
+    expect(find.text('Darken, 1 of ${darken.length}'), findsOneWidget);
+    await tester.tap(find.text('Use this'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    final gene = s.genome.genes.first;
+    expect((gene.blend, gene.affects, gene.mask), (darken.first, AffectKind.values.last, MaskKind.values.last));
+    expect(s.genome.genes.last.filterId, 'swirl');
+    expect(s.view, GalleryView.grid, reason: 'the filter list keeps its own view');
+
+    // Typing a search in the carousel keeps the keyboard.
+    await tester.tap(find.text('Carousel'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Search filters'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 's');
+    await settle(tester);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
     await close(tester);
   });
 }
