@@ -32,6 +32,7 @@ class Gene {
     this.maskInvert = false,
     this.affects = AffectKind.all,
     this.fromOriginal = false,
+    this.includesBehind = false,
     this.enabled = true,
     this.colors,
   }) : values = List.unmodifiable(
@@ -52,6 +53,10 @@ class Gene {
   /// Whether the filter reads the untouched picture instead of the result so
   /// far. Its output still blends over the result so far, like a new layer.
   final bool fromOriginal;
+
+  /// Whether a filter in front of the picture also changes the layers behind
+  /// it, instead of leaving them to show through.
+  final bool includesBehind;
 
   FilterSpec get spec => filterById[filterId]!;
 
@@ -75,6 +80,7 @@ class Gene {
     bool? maskInvert,
     AffectKind? affects,
     bool? fromOriginal,
+    bool? includesBehind,
     bool? enabled,
     List<ColorStop>? colors,
   }) =>
@@ -92,6 +98,7 @@ class Gene {
         maskInvert: maskInvert ?? this.maskInvert,
         affects: affects ?? this.affects,
         fromOriginal: fromOriginal ?? this.fromOriginal,
+        includesBehind: includesBehind ?? this.includesBehind,
         enabled: enabled ?? this.enabled,
         colors: colors ?? this.colors,
       );
@@ -143,6 +150,7 @@ class Gene {
         },
         if (affects != AffectKind.all) 'a': affects.name,
         if (fromOriginal) 'src': true,
+        if (includesBehind) 'all': true,
         if (!enabled) 'off': true,
         if (colors case final c?) 'k': [for (final (at, color) in c) [at, color]],
       };
@@ -180,33 +188,62 @@ class Gene {
       maskInvert: j['mi'] == true,
       affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,
       fromOriginal: j['src'] == true,
+      includesBehind: j['all'] == true,
       enabled: j['off'] != true,
       colors: _colorsFrom(j['k']),
     );
   }
 }
 
-/// Everything done to the picture: filters applied in order, first to last.
+/// Everything done to the picture: filters in order, from back to front. The
+/// first [behind] of them make up layers of their own behind the picture, seen
+/// wherever it is see-through. The rest change the picture.
 @immutable
 class Genome {
-  Genome([List<Gene> genes = const []]) : genes = List.unmodifiable(genes);
+  Genome([List<Gene> genes = const [], int behind = 0])
+      : genes = List.unmodifiable(genes),
+        behind = behind.clamp(0, genes.length);
 
   final List<Gene> genes;
+  final int behind;
 
-  Iterable<Gene> get active => genes.where((g) => g.enabled && g.opacity > 0);
+  static bool _isActive(Gene g) => g.enabled && g.opacity > 0;
 
-  Genome replace(int i, Gene g) => Genome([...genes]..[i] = g);
-  Genome removeAt(int i) => Genome([...genes]..removeAt(i));
-  Genome insert(int i, Gene g) => Genome([...genes]..insert(i, g));
-  Genome move(int from, int to) {
-    final l = [...genes];
+  Iterable<Gene> get active => genes.where(_isActive);
+  Iterable<Gene> get activeBehind => genes.take(behind).where(_isActive);
+  Iterable<Gene> get activeInFront => genes.skip(behind).where(_isActive);
+
+  Genome replace(int i, Gene g) => Genome([...genes]..[i] = g, behind);
+  Genome removeAt(int i) => Genome([...genes]..removeAt(i), i < behind ? behind - 1 : behind);
+  Genome add(Gene g) => Genome([...genes, g], behind);
+  Genome duplicate(int i) =>
+      Genome([...genes]..insert(i + 1, genes[i].copyWith()), i < behind ? behind + 1 : behind);
+
+  /// The filters with null for the picture itself, from back to front.
+  List<Gene?> get layers => [...genes.take(behind), null, ...genes.skip(behind)];
+
+  /// Moves one of the [layers], which may be the picture.
+  Genome moveLayer(int from, int to) {
+    final l = layers;
     l.insert(to, l.removeAt(from));
-    return Genome(l);
+    return Genome([for (final g in l) ?g], l.indexOf(null));
   }
 
-  List<Object?> toJson() => [for (final g in genes) g.toJson()];
+  /// Whether the filter at [i] is behind the picture with nothing to change.
+  bool isIdle(int i) =>
+      i < behind &&
+      !genes.take(i + 1).any((g) => _isActive(g) && (g.spec.isGenerator || g.fromOriginal));
 
-  static Genome fromJson(List<dynamic> j) => Genome([
-        for (final g in j) ?Gene.fromJson((g as Map).cast<String, dynamic>()),
-      ]);
+  List<Object?> toJson() => [
+        for (final (i, g) in genes.indexed) {...g.toJson(), if (i < behind) 'under': true},
+      ];
+
+  static Genome fromJson(List<dynamic> j) {
+    final behind = <Gene>[], front = <Gene>[];
+    for (final g in j) {
+      final gene = Gene.fromJson((g as Map).cast<String, dynamic>());
+      if (gene != null) (g['under'] == true ? behind : front).add(gene);
+    }
+    return Genome([...behind, ...front], behind.length);
+  }
 }

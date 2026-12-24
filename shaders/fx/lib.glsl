@@ -102,6 +102,9 @@ vec3 hueRot(vec3 c, float a) {  // rotate around the grey axis
   vec3 k = vec3(0.57735);
   return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a));
 }
+vec3 rgb(float v) {  // unpacks a color setting
+  return vec3(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0)) / 255.0;
+}
 float hueDist(float a, float b) { return abs(fract(a - b + 0.5) - 0.5); }
 
 vec3 ramp4(float t, vec3 a, vec3 b, vec3 c, vec3 d) {

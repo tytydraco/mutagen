@@ -97,6 +97,25 @@ void main() {
     }
   });
 
+  test('layers move around the picture, and stay put when saved', () {
+    Gene gene(String id) => Gene(filterId: id);
+    String text(Genome g) => [for (final x in g.layers) x?.filterId ?? '*'].join(' ');
+    final g = Genome([gene('swirl'), gene('bloom'), gene('flat_color')]);
+    expect(text(g), '* swirl bloom flat_color');
+    final back = g.moveLayer(3, 0);
+    expect(text(back), 'flat_color * swirl bloom');
+    expect(back.behind, 1);
+    expect(text(back.moveLayer(1, 3)), 'flat_color swirl bloom *', reason: 'the picture moves too');
+    expect(text(back.duplicate(0)), 'flat_color flat_color * swirl bloom');
+    expect(text(back.duplicate(1)), 'flat_color * swirl swirl bloom');
+    expect(text(back.removeAt(0)), '* swirl bloom');
+    expect(text(back.removeAt(2)), 'flat_color * swirl');
+    expect(text(back.add(gene('invert'))), 'flat_color * swirl bloom invert');
+    expect(text(Genome.fromJson(jsonDecode(jsonEncode(back.toJson())) as List)), text(back));
+    expect(g.moveLayer(1, 0).isIdle(0), isTrue, reason: 'nothing behind to swirl');
+    expect(back.isIdle(0), isFalse);
+  });
+
   test('sliders map to values and back', () {
     for (final p in allFilters.expand((f) => f.params)) {
       expect(p.fromSlider(p.toSlider(p.def)), closeTo(p.def, 1e-6), reason: p.name);

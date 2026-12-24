@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.0+9
+version: 2.4.0+10
 
 environment:
   sdk: ^3.14.4
@@ -70,6 +70,7 @@ flutter:
     - shaders/fx/bokeh_blur.frag
     - shaders/fx/brick_wall.frag
     - shaders/fx/bricks_toy.frag
+    - shaders/fx/brightness_to_clear.frag
     - shaders/fx/brushed_metal.frag
     - shaders/fx/bubbles.frag
     - shaders/fx/bulge.frag
@@ -88,7 +89,9 @@ flutter:
     - shaders/fx/color_exchange.frag
     - shaders/fx/color_flow.frag
     - shaders/fx/color_fold.frag
+    - shaders/fx/color_to_clear.frag
     - shaders/fx/color_vision.frag
+    - shaders/fx/color_wash.frag
     - shaders/fx/colorize.frag
     - shaders/fx/comic.frag
     - shaders/fx/complex_power.frag
@@ -104,6 +107,7 @@ flutter:
     - shaders/fx/curl_flow.frag
     - shaders/fx/curve_bender.frag
     - shaders/fx/curves_rgb.frag
+    - shaders/fx/cut_shape.frag
     - shaders/fx/cyanotype.frag
     - shaders/fx/cylinder.frag
     - shaders/fx/datamosh.frag
@@ -120,9 +124,11 @@ flutter:
     - shaders/fx/engraving.frag
     - shaders/fx/equalize_glow.frag
     - shaders/fx/erode.frag
+    - shaders/fx/fade_out.frag
     - shaders/fx/feedback.frag
     - shaders/fx/film_grain.frag
     - shaders/fx/film_look.frag
+    - shaders/fx/flat_color.frag
     - shaders/fx/fog.frag
     - shaders/fx/folds.frag
     - shaders/fx/frost.frag
@@ -134,12 +140,18 @@ flutter:
     - shaders/fx/gen_cells.frag
     - shaders/fx/gen_circuit.frag
     - shaders/fx/gen_clouds.frag
+    - shaders/fx/gen_color_bands.frag
+    - shaders/fx/gen_color_blocks.frag
     - shaders/fx/gen_confetti.frag
     - shaders/fx/gen_conic.frag
+    - shaders/fx/gen_dot_fade.frag
     - shaders/fx/gen_fire.frag
     - shaders/fx/gen_flowlines.frag
+    - shaders/fx/gen_four_corners.frag
     - shaders/fx/gen_galaxy.frag
+    - shaders/fx/gen_glow_spot.frag
     - shaders/fx/gen_gradient_mesh.frag
+    - shaders/fx/gen_grainy.frag
     - shaders/fx/gen_hexgrid.frag
     - shaders/fx/gen_ink.frag
     - shaders/fx/gen_julia.frag
@@ -155,9 +167,11 @@ flutter:
     - shaders/fx/gen_orbit.frag
     - shaders/fx/gen_plaid.frag
     - shaders/fx/gen_plasma.frag
+    - shaders/fx/gen_polka.frag
     - shaders/fx/gen_radial.frag
     - shaders/fx/gen_ripples.frag
     - shaders/fx/gen_rose.frag
+    - shaders/fx/gen_sky.frag
     - shaders/fx/gen_solid.frag
     - shaders/fx/gen_spirograph.frag
     - shaders/fx/gen_starpattern.frag
@@ -165,8 +179,10 @@ flutter:
     - shaders/fx/gen_stripes.frag
     - shaders/fx/gen_sunburst.frag
     - shaders/fx/gen_synthwave.frag
+    - shaders/fx/gen_three_colors.frag
     - shaders/fx/gen_topo.frag
     - shaders/fx/gen_truchet.frag
+    - shaders/fx/gen_two_colors.frag
     - shaders/fx/ghost_vision.frag
     - shaders/fx/glass_tiles.frag
     - shaders/fx/glitter.frag
@@ -233,6 +249,7 @@ flutter:
     - shaders/fx/rainbow_flare.frag
     - shaders/fx/rainbow_shadows.frag
     - shaders/fx/random_matrix.frag
+    - shaders/fx/replace_color.frag
     - shaders/fx/rgb_shift.frag
     - shaders/fx/ring_shift.frag
     - shaders/fx/ripple.frag

@@ -47,7 +47,7 @@ void main() {
     test('${f.id} changes the picture at its default settings', () async {
       final r = await check(f.id, Genome([Gene(filterId: f.id, seed: 7)]));
       // High pass is mid-grey by design, except at edges.
-      if (!{'gen_solid', 'high_pass'}.contains(f.id)) {
+      if (!{'gen_solid', 'flat_color', 'high_pass'}.contains(f.id)) {
         expect(r.isNearlyBlank, isFalse, reason: 'blank result');
       }
       // Fine texture barely moves a 16-pixel summary, so this bar is low.
@@ -111,7 +111,7 @@ void main() {
   test('every filter with palettes draws a custom one', () async {
     const colors = [(0.0, 0xFF00FF00), (0.5, 0xFF0000FF), (1.0, 0xFFFF0000)];
     final some = allFilters.where((f) => f.params.any((p) => p.kind == ParamKind.palette)).toList();
-    expect(some.length, 26);
+    expect(some.length, 29);
     final same = <String>[];
     for (final f in some) {
       final i = f.params.indexWhere((p) => p.kind == ParamKind.palette);
@@ -134,6 +134,35 @@ void main() {
       i.dispose();
     }
     expect(d, lessThan(0.02));
+  });
+
+  test('layers behind show where the picture is see-through', () async {
+    Future<List<int>> corner(Genome g, {bool export = false}) async {
+      final img = export ? await renderer.renderForExport(g, base, (_) {}) : await renderer.render(g, base);
+      final d = (await img.toByteData())!;
+      img.dispose();
+      return [for (var i = 0; i < 4; i++) d.getUint8(i)];
+    }
+
+    final green = Gene(filterId: 'flat_color', values: [0x00FF00]);
+    final red = Gene(filterId: 'flat_color', values: [0xFF0000]);
+    final cut = Gene(filterId: 'cut_shape'), invert = Gene(filterId: 'invert');
+    expect((await corner(Genome([cut]))).last, 0);
+    for (final export in [false, true]) {
+      Future<List<int>> at(Genome g) => corner(g, export: export);
+      expect(await at(Genome([green, cut], 1)), [0, 255, 0, 255]);
+      expect(await at(Genome([red, green, cut], 2)), [0, 255, 0, 255], reason: 'the front one of two');
+      // Filters behind change the layers there, and those in front only the picture.
+      expect(await at(Genome([green, invert, cut], 2)), [255, 0, 255, 255]);
+      expect(await at(Genome([green, cut, invert], 1)), [0, 255, 0, 255]);
+      expect(await at(Genome([green, cut, invert.copyWith(includesBehind: true)], 1)), [255, 0, 255, 255]);
+      // Half see-through behind stays so.
+      final half = await at(Genome([green.copyWith(opacity: 0.5), cut], 1));
+      expect(half.last, closeTo(128, 2));
+      expect(await at(Genome([green.copyWith(enabled: false), cut], 1)), [0, 0, 0, 0]);
+    }
+    // In front, a generated layer covers the picture.
+    expect(await corner(Genome([green])), [0, 255, 0, 255]);
   });
 
   test('a filter can start from the original picture', () async {

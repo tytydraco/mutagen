@@ -5,16 +5,18 @@ import 'theme.dart';
 
 /// A row that shows a color and opens a picker for it.
 class ColorField extends StatelessWidget {
-  const ColorField({super.key, required this.label, required this.color, required this.onChanged});
+  const ColorField({super.key, required this.label, required this.color, required this.onChanged, this.withOpacity = true});
 
   final String label;
 
   /// ARGB.
   final int color;
   final ValueChanged<int> onChanged;
+  final bool withOpacity;
 
   @override
   Widget build(BuildContext context) => ListTile(
+
         title: Text(label, style: const TextStyle(fontSize: 14)),
         trailing: _Swatch(color: color, size: 36),
         onTap: () async {
@@ -22,7 +24,7 @@ class ColorField extends StatelessWidget {
             context: context,
             showDragHandle: true,
             isScrollControlled: true,
-            builder: (_) => _ColorSheet(title: label, color: color),
+            builder: (_) => _ColorSheet(title: label, color: color, withOpacity: withOpacity),
           );
           if (c != null) onChanged(c);
         },
@@ -43,32 +45,40 @@ class _Swatch extends StatelessWidget {
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
         foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF6A6A6A))),
-        child: CustomPaint(painter: _CheckerPainter(), child: ColoredBox(color: Color(color))),
+        child: CustomPaint(painter: CheckerPainter(), child: ColoredBox(color: Color(color))),
       );
 }
 
 /// The usual sign for see-through.
-class _CheckerPainter extends CustomPainter {
+class CheckerPainter extends CustomPainter {
+  const CheckerPainter({this.light = const Color(0xFFDDDDDD), this.dark = const Color(0xFF9A9A9A), this.square = 6});
+
+  final Color light, dark;
+  final double square;
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xFFDDDDDD), BlendMode.src);
-    const s = 6.0;
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawColor(light, BlendMode.src);
+    final s = square, paint = Paint()..color = dark;
     for (var y = 0; y * s < size.height; y++) {
       for (var x = y % 2; x * s < size.width; x += 2) {
-        canvas.drawRect(Rect.fromLTWH(x * s, y * s, s, s), Paint()..color = const Color(0xFF9A9A9A));
+        canvas.drawRect(Rect.fromLTWH(x * s, y * s, s, s), paint);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_CheckerPainter old) => false;
+  bool shouldRepaint(CheckerPainter old) => false;
 }
 
 class _ColorSheet extends StatefulWidget {
-  const _ColorSheet({required this.title, required this.color});
+  const _ColorSheet({required this.title, required this.color, required this.withOpacity});
 
   final String title;
   final int color;
+  final bool withOpacity;
 
   @override
   State<_ColorSheet> createState() => _ColorSheetState();
@@ -101,6 +111,7 @@ class _ColorSheetState extends State<_ColorSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final c in _common)
+                  if (widget.withOpacity || c != 0)
                   Semantics(
                     button: true,
                     label: c == 0 ? 'Transparent' : '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
@@ -119,7 +130,7 @@ class _ColorSheetState extends State<_ColorSheet> {
             ColorPicker(
               key: ValueKey(_picker),
               color: _color,
-              withOpacity: true,
+              withOpacity: widget.withOpacity,
               onChanged: (c) => setState(() => _color = c),
             ),
           ]),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/genome.dart';
 import '../session.dart';
+import 'color_field.dart';
 import 'images.dart';
 import 'settings_page.dart';
 import 'theme.dart';
@@ -155,6 +156,13 @@ class _PictureViewState extends State<PictureView> {
           wheel: widget.wheel,
           onTap: widget.onTap ?? () => showFullScreen(context, s, widget.genome),
           child: Stack(fit: StackFit.expand, children: [
+            Center(
+              child: AspectRatio(
+                aspectRatio: s.aspect,
+                child: const CustomPaint(
+                    painter: CheckerPainter(light: Color(0xFF2B2B2B), dark: Color(0xFF1F1F1F), square: 10)),
+              ),
+            ),
             GenomeImage(renderer: s.renderer, genome: widget.genome, base: s.work, fit: BoxFit.contain),
             if (_before) HeldImage(s.work, fit: BoxFit.contain),
             GuideLines(guides: s.guides, aspect: s.aspect),

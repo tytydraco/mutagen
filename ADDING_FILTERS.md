@@ -7,6 +7,7 @@ filter then shows up in the list and in the tests.
     //@p Amount | 0 1 0.5              name | min max default
     //@p Angle | 0 360 0 | deg         degrees; the shader gets radians
     //@p Tint | 0 1 0.1 | hue          position on the color wheel
+    //@p Ink | FF8800 | color           an exact color; use rgb(p0)
     //@p Size | 0.01 1 0.1 | log       finer control at small values
     //@p Count | 1 9 3 | int
     //@p Style | 0 1 0 | choice: Soft, Hard

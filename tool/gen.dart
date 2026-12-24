@@ -60,7 +60,10 @@ void main() {
     for (final line in f.readAsLinesSync().where((l) => l.startsWith('//@'))) {
       if (line.startsWith('//@p ')) {
         final parts = line.substring(5).split('|').map((s) => s.trim()).toList();
-        final nums = parts[1].split(RegExp(r'\s+')).map(double.parse).toList();
+        // A color setting has only a default, as RRGGBB.
+        final nums = parts.length > 2 && parts[2] == 'color'
+            ? [0.0, 16777215.0, int.parse(parts[1], radix: 16).toDouble()]
+            : parts[1].split(RegExp(r'\s+')).map(double.parse).toList();
         if (nums.length != 3) fail('needs "min max default": $line');
         // Palettes are only ever added to, so headers needn't count them.
         if (parts.length > 2 && parts[2] == 'palette') nums[1] = palettes.length - 1;

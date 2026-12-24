@@ -6,8 +6,8 @@ import 'filters.g.dart';
 ///
 /// [deg] is shown in degrees and sent to the shader in radians. [hue] is 0..1
 /// around the color wheel. [palette] is a [choice] among color palettes, one of
-/// which the user makes. [log] spreads small values across the slider.
-enum ParamKind { number, log, whole, deg, hue, choice, palette }
+/// which the user makes. [color] is an exact one, as 0xRRGGBB. [log] spreads small values across the slider.
+enum ParamKind { number, log, whole, deg, hue, choice, palette, color }
 
 /// One color of a palette: its place from 0 to 1, and ARGB.
 typedef ColorStop = (double, int);
@@ -36,7 +36,7 @@ class ParamSpec {
           reach: reach);
 
   bool get isChoice => kind == ParamKind.choice || kind == ParamKind.palette;
-  bool get isDiscrete => kind == ParamKind.whole || isChoice;
+  bool get isDiscrete => kind == ParamKind.whole || kind == ParamKind.color || isChoice;
 
   /// Whether the two ends of the range are the same place.
   bool get wraps => kind == ParamKind.hue || (kind == ParamKind.deg && max - min == 360);
@@ -56,6 +56,7 @@ class ParamSpec {
   String format(double v) => switch (kind) {
         ParamKind.choice || ParamKind.palette => choices[v.round().clamp(0, choices.length - 1)],
         ParamKind.whole => v.round().toString(),
+        ParamKind.color => '#${v.round().toRadixString(16).padLeft(6, '0').toUpperCase()}',
         ParamKind.deg => '${v.round()}°',
         ParamKind.hue => '${(v * 360).round()}°',
         _ => v.toStringAsFixed(max - min < 0.2 ? 3 : 2),

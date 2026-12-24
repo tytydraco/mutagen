@@ -44,47 +44,85 @@ class Renderer {
   /// Renders [g] over [base] at the size of [base]. The caller owns the result.
   ///
   /// [original] is what genes with [Gene.fromOriginal] read, if not [base].
-  Future<ui.Image> render(Genome g, ui.Image base, {ui.Image? original}) async {
+  Future<ui.Image> render(Genome g, ui.Image base, {ui.Image? original}) => _render(g, base, original ?? base);
+
+  /// Like [render], but finishes each step before starting the next so that a
+  /// full-size export doesn't hold every step in GPU memory at once.
+  Future<ui.Image> renderForExport(Genome g, ui.Image base, void Function(double) onProgress) {
+    final steps = g.active.length;
+    var done = 0;
+    return _render(g, base, base, afterStep: (image) async {
+      // Reading one pixel back makes the GPU finish.
+      final probe = resize(image, 1, 1);
+      await probe.toByteData();
+      probe.dispose();
+      onProgress(++done / steps);
+    });
+  }
+
+  Future<ui.Image> _render(Genome g, ui.Image base, ui.Image original,
+      {Future<void> Function(ui.Image)? afterStep}) async {
     // The caller may dispose its images while the shaders load.
     var img = base.clone();
-    final untouched = (original ?? base).clone();
+    final untouched = original.clone();
+    // The layers behind the picture, until something merges them into it.
+    ui.Image? back;
     try {
       await prepare(g);
-      for (final gene in g.active) {
-        final next = _apply(await _program(_path(gene)), gene, img, untouched);
-        img.dispose();
-        img = next;
+      Future<ui.Image> step(Gene gene, ui.Image input, {bool isBehind = false}) async {
+        final next = _apply(await _program(_path(gene)), gene, input, untouched, isBehind: isBehind);
+        input.dispose();
+        await afterStep?.call(next);
+        return next;
       }
+
+      void merge() {
+        final all = _stack(back!, img);
+        img.dispose();
+        back!.dispose();
+        back = null;
+        img = all;
+      }
+
+      for (final gene in g.activeBehind) {
+        back = await step(gene, back ?? _plain(img.width, img.height, const ui.Color(0x00000000)), isBehind: true);
+      }
+      for (final gene in g.activeInFront) {
+        if (gene.includesBehind && back != null) merge();
+        img = await step(gene, img);
+      }
+      if (back != null) merge();
       return img;
     } catch (_) {
       img.dispose();
+      back?.dispose();
       rethrow;
     } finally {
       untouched.dispose();
     }
   }
 
-  /// Like [render], but finishes each step before starting the next so that a
-  /// full-size export doesn't hold every step in GPU memory at once.
-  Future<ui.Image> renderForExport(Genome g, ui.Image base, void Function(double) onProgress) async {
-    var img = base.clone();
-    final genes = g.active.toList();
-    for (final (i, gene) in genes.indexed) {
-      final next = await render(Genome([gene]), img, original: base);
-      img.dispose();
-      // Reading one pixel back makes the GPU finish.
-      final probe = resize(next, 1, 1);
-      await probe.toByteData();
-      probe.dispose();
-      img = next;
-      onProgress((i + 1) / genes.length);
-    }
-    return img;
+  static ui.Image _plain(int w, int h, ui.Color color) {
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec).drawColor(color, ui.BlendMode.src);
+    return _toImage(rec, w, h);
   }
 
-  ui.Image _apply(ui.FragmentProgram fx, Gene g, ui.Image input, ui.Image original) {
+  static ui.Image _stack(ui.Image back, ui.Image front) {
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec)
+      ..drawImage(back, ui.Offset.zero, ui.Paint())
+      ..drawImage(front, ui.Offset.zero, ui.Paint());
+    return _toImage(rec, back.width, back.height);
+  }
+
+  ui.Image _apply(ui.FragmentProgram fx, Gene g, ui.Image input, ui.Image original, {required bool isBehind}) {
     final spec = g.spec;
-    var img = (g.fromOriginal ? original : input).clone();
+    // What a generator draws is as see-through as its input. Behind the picture
+    // there is no input yet, and it fills the canvas.
+    var img = isBehind && spec.isGenerator
+        ? _plain(input.width, input.height, const ui.Color(0xFFFFFFFF))
+        : (g.fromOriginal ? original : input).clone();
     for (var pass = 0; pass < spec.passes; pass++) {
       ui.Image? blurred;
       if (spec.blurParam case final p?) {

@@ -58,10 +58,14 @@ class _FilterPageState extends State<FilterPage> {
   /// whole picture would come out with it.
   Future<void> _browse(String title, List<_Option> options) async {
     final session = widget.session, g = _g, now = _gene;
-    final before = Genome(g.genes.sublist(0, _i)), after = g.genes.sublist(_i + 1);
+    // The filters before this one stay the same, so they are drawn only once,
+    // unless some are behind the picture and can't be drawn into it yet.
+    final once = g.behind == 0;
+    final before = once ? Genome(g.genes.sublist(0, _i)) : Genome(), after = g.genes.sublist(_i + 1);
+    Genome drawn(Gene v) => once ? Genome([v, ...after]) : g.replace(_i, v);
     final items = [
       for (final o in options)
-        PreviewItem(o.gene, Genome([o.gene.copyWith(enabled: true), ...after]), o.label, group: o.group),
+        PreviewItem(o.gene, drawn(o.gene.copyWith(enabled: true)), o.label, group: o.group),
     ];
     final gene = await Navigator.push(
       context,
@@ -210,9 +214,12 @@ class _FilterPageState extends State<FilterPage> {
           group: (b) => b.group),
       _fraction('Opacity', gene.opacity, (v) => gene.copyWith(opacity: v)),
       _choice('Changes', AffectKind.values, gene.affects, (a) => a.label, (a) => gene.copyWith(affects: a)),
-      if (_i > 0)
+      if (_i > 0 || _g.behind > 0)
         _switch('Start from the original picture', gene.fromOriginal, (v) => _set(gene.copyWith(fromOriginal: v)),
             help: 'Then blend over the filters before it'),
+      if (_g.behind > 0 && _i >= _g.behind)
+        _switch('Include the layers behind', gene.includesBehind, (v) => _set(gene.copyWith(includesBehind: v)),
+            help: 'Otherwise it only changes the picture'),
     ];
   }
 

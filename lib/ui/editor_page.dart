@@ -13,6 +13,7 @@ import 'canvas_page.dart';
 import 'controls.dart';
 import 'filter_browser.dart';
 import 'filter_page.dart';
+import 'layers_page.dart';
 import 'settings_page.dart';
 import 'size_fields.dart';
 import 'theme.dart';
@@ -102,7 +103,10 @@ class _EditorPageState extends State<EditorPage> {
 
   // Filters.
 
-  Genome _with(FilterSpec f) => s.genome.insert(s.genome.genes.length, Gene(filterId: f.id, seed: previewSeed));
+  /// A new filter goes in front, and changes all that is seen, as its preview
+  /// showed.
+  Genome _with(FilterSpec f) =>
+      s.genome.add(Gene(filterId: f.id, seed: previewSeed, includesBehind: s.genome.behind > 0));
 
   bool _hasRoom() {
     if (s.genome.genes.length < maxFilters) return true;
@@ -129,6 +133,8 @@ class _EditorPageState extends State<EditorPage> {
     if (result == null) return;
     s.apply(result, result.genes.length < before.genes.length ? 'Remove $name' : 'Change $name');
   }
+
+  void _layers() => _push<void>(LayersPage(session: s, onEdit: _edit, onFlatten: _flatten));
 
   Future<void> _flatten() async {
     if (!s.canFlatten) return;
@@ -231,7 +237,7 @@ class _EditorPageState extends State<EditorPage> {
       onSettings: () => _push<void>(SettingsPage(session: s)),
       onSave: _export,
     );
-    final filters = _FilterStrip(session: s, onEdit: _edit, onFlatten: _flatten);
+    final filters = _FilterStrip(session: s, onEdit: _edit, onLayers: _layers, onFlatten: _flatten);
     final isPhone = MediaQuery.sizeOf(context).width < 800;
     final scrolls = isPhone && s.view == GalleryView.grid;
     final browser = FilterBrowser(
@@ -341,19 +347,20 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The filters on the picture, in order. Tap one to change it, and hold and
-/// drag to move it.
+/// The filters around the picture, from back to front. Tap one to change it, and
+/// hold and drag to move it.
 class _FilterStrip extends StatelessWidget {
-  const _FilterStrip({required this.session, required this.onEdit, required this.onFlatten});
+  const _FilterStrip(
+      {required this.session, required this.onEdit, required this.onLayers, required this.onFlatten});
 
   final Session session;
   final ValueChanged<int> onEdit;
-  final VoidCallback onFlatten;
+  final VoidCallback onLayers, onFlatten;
 
   @override
   Widget build(BuildContext context) {
-    final genes = session.genome.genes;
-    if (genes.isEmpty) {
+    final g = session.genome, layers = g.layers;
+    if (g.genes.isEmpty) {
       return const SizedBox(
         height: 60,
         child: Center(child: Text('No filters yet. Pick one to begin.', style: TextStyle(color: inkSoft))),
@@ -367,49 +374,72 @@ class _FilterStrip extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             buildDefaultDragHandles: false,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            itemCount: genes.length,
+            itemCount: layers.length,
             onReorderItem: (from, to) {
-              if (from != to) session.apply(session.genome.move(from, to), 'Move ${genes[from].spec.name}');
+              if (from != to) {
+                session.apply(g.moveLayer(from, to), 'Move ${layers[from]?.spec.name ?? 'picture'}');
+              }
             },
-            itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
-              key: ObjectKey(genes[i]),
-              index: i,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Opacity(
-                  opacity: genes[i].enabled ? 1 : 0.5,
-                  child: Material(
-                    color: raised,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onEdit(i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (!genes[i].enabled)
-                            const Padding(
-                              padding: EdgeInsets.only(right: 6),
-                              child: Icon(Icons.visibility_off, size: 16, semanticLabel: 'Hidden'),
-                            ),
-                          Text('${i + 1}  ${genes[i].spec.name}'),
-                        ]),
-                      ),
-                    ),
-                  ),
+            itemBuilder: (context, at) {
+              final gene = layers[at], i = at > g.behind ? at - 1 : at;
+              return ReorderableDelayedDragStartListener(
+                key: gene == null ? const ValueKey('picture') : ObjectKey(gene),
+                index: at,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: gene == null
+                      ? Tooltip(
+                          message: 'Picture. Filters before it go behind it',
+                          child: _pill(onTap: onLayers, icon: Icons.image_outlined))
+                      : Opacity(
+                          opacity: gene.enabled ? 1 : 0.5,
+                          child: _pill(
+                              onTap: () => onEdit(i),
+                              icon: gene.enabled ? null : Icons.visibility_off,
+                              text: '${i + 1}  ${gene.spec.name}'),
+                        ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
         TextButton.icon(
+            onPressed: onLayers, icon: const Icon(Icons.layers_outlined, size: 20), label: const Text('Layers')),
+        IconButton(
             onPressed: session.canFlatten ? onFlatten : null,
-            icon: const Icon(Icons.layers_outlined, size: 20),
-            label: const Text('Flatten')),
-        const SizedBox(width: 8),
+            icon: const Icon(Icons.compress),
+            color: accent,
+            tooltip: 'Flatten'),
+        const SizedBox(width: 4),
       ]),
     );
   }
+
+  Widget _pill({required VoidCallback onTap, String? text, IconData? icon}) => Material(
+        color: raised,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: text == null ? 10 : 14),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null)
+                Padding(
+                  padding: EdgeInsets.only(right: text == null ? 0 : 6),
+                  child: Icon(icon,
+                      size: text == null ? 20 : 16, semanticLabel: icon == Icons.visibility_off ? 'Hidden' : null),
+                ),
+              if (text != null)
+                // Short enough to drag along the strip of a small phone.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// How to save the picture. Pops with true to go ahead.

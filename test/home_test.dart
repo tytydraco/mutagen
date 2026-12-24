@@ -10,6 +10,7 @@ import 'package:mutagen/session.dart';
 import 'package:mutagen/ui/color_picker.dart';
 import 'package:mutagen/ui/editor_page.dart';
 import 'package:mutagen/ui/filter_page.dart';
+import 'package:mutagen/ui/layers_page.dart';
 import 'package:mutagen/ui/palette_page.dart';
 import 'package:mutagen/ui/theme.dart';
 import 'package:mutagen/ui/zoom_view.dart';
@@ -365,6 +366,67 @@ void main() {
     await settle(tester);
     expect(s.genome.genes.single.stops, made);
     expect(s.genome.genes.single.values.first, customPalette);
+    await close(tester);
+  });
+
+  testWidgets('layers go behind the picture, hide, copy and leave', (tester) async {
+    await open(tester);
+    s.apply(Genome([Gene(filterId: 'cut_shape'), Gene(filterId: 'flat_color')]), 'Two');
+    await settle(tester, 5);
+    String layers() => [for (final x in s.genome.layers) x?.filterId ?? '*'].join(' ');
+
+    await tester.tap(find.text('Layers'));
+    await settle(tester);
+    expect(find.byType(LayersPage), findsOneWidget);
+    double y(String name) => tester.getCenter(find.text(name).last).dy;
+    expect([y('Flat color') < y('Cut out a shape'), y('Cut out a shape') < y('Picture')], [true, true]);
+
+    final handle = find.byIcon(Icons.drag_handle);
+    final drag = await tester.startGesture(tester.getCenter(handle.first));
+    for (var i = 0; i < 16; i++) {
+      await drag.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await drag.up();
+    await settle(tester);
+    expect(layers(), 'flat_color * cut_shape');
+
+    await tester.tap(find.byTooltip('Hide Flat color'));
+    await settle(tester, 5);
+    expect(s.genome.genes.first.enabled, isFalse);
+    await tester.tap(find.byTooltip('Show Flat color'));
+    await settle(tester, 5);
+    await tester.tap(find.byTooltip('Duplicate Flat color'));
+    await settle(tester, 5);
+    expect(layers(), 'flat_color flat_color * cut_shape');
+    await tester.tap(find.byTooltip('Remove Flat color').first);
+    await settle(tester, 5);
+    expect(layers(), 'flat_color * cut_shape');
+
+    // A layer opens its settings, with an exact color to pick.
+    await tester.tap(find.text('Flat color').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Color'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '00FF00');
+    await tester.tap(find.text('Use'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(s.genome.genes.first.values.single, 0x00FF00);
+
+    await tester.tap(find.byTooltip('Undo: Change Flat color'));
+    await settle(tester, 5);
+    expect(s.genome.genes.first.values.single, isNot(0x00FF00));
+    await tester.pageBack();
+    await settle(tester);
+
+    // A new filter changes everything that is seen, like its preview.
+    await tester.tap(find.text(allFilters.first.name).last);
+    await settle(tester);
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(s.genome.genes.last.includesBehind, isTrue);
     await close(tester);
   });
 }

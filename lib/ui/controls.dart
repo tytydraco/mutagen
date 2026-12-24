@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/filter.dart';
+import 'color_field.dart';
 import 'theme.dart';
 
 /// A labelled slider that reports live values and when a drag starts and ends.
@@ -163,6 +164,14 @@ class ParamControl extends StatelessWidget {
         index: value.round(),
         onChanged: (i) => set(i.toDouble()),
         onBrowse: onBrowse!,
+      );
+    }
+    if (spec.kind == ParamKind.color) {
+      return ColorField(
+        label: spec.name,
+        color: 0xFF000000 | value.round(),
+        withOpacity: false,
+        onChanged: (c) => set((c & 0xFFFFFF).toDouble()),
       );
     }
     final range = spec.stretched(stretch);
