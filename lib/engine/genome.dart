@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import 'blend.dart';
 import 'filter.dart';
+import 'filters.g.dart';
+
+/// How many colors a custom palette can have.
+const minStops = 2, maxStops = 8;
 
 /// How many filters one picture can have.
 const maxFilters = 24;
@@ -29,6 +33,7 @@ class Gene {
     this.affects = AffectKind.all,
     this.fromOriginal = false,
     this.enabled = true,
+    this.colors,
   }) : values = List.unmodifiable(
             values ?? [for (final p in filterById[filterId]!.params) p.def]);
 
@@ -41,11 +46,21 @@ class Gene {
   final AffectKind affects;
   final bool maskInvert, enabled;
 
+  /// The user's own palette, first to last. Kept while another one is in use.
+  final List<ColorStop>? colors;
+
   /// Whether the filter reads the untouched picture instead of the result so
   /// far. Its output still blends over the result so far, like a new layer.
   final bool fromOriginal;
 
   FilterSpec get spec => filterById[filterId]!;
+
+  /// The colors of the palette in use, for filters that have one.
+  List<ColorStop> get stops {
+    final i = spec.params.indexWhere((p) => p.kind == ParamKind.palette);
+    final id = i < 0 ? 0 : values[i].round();
+    return id == customPalette ? colors ?? paletteStops.first : paletteStops[id];
+  }
 
   Gene copyWith({
     List<double>? values,
@@ -61,6 +76,7 @@ class Gene {
     AffectKind? affects,
     bool? fromOriginal,
     bool? enabled,
+    List<ColorStop>? colors,
   }) =>
       Gene(
         filterId: filterId,
@@ -77,22 +93,39 @@ class Gene {
         affects: affects ?? this.affects,
         fromOriginal: fromOriginal ?? this.fromOriginal,
         enabled: enabled ?? this.enabled,
+        colors: colors ?? this.colors,
       );
 
   /// The same filter, used the same way, with settings drawn around its
   /// defaults and within their usual range.
   Gene randomized(math.Random rng) {
-    double pick(ParamSpec p) {
+    double pick(ParamSpec p, double now) {
+      if (p.kind == ParamKind.palette) {
+        // The user's own colors stay, and aren't stumbled upon either.
+        return now == customPalette ? now : rng.nextInt(customPalette).toDouble();
+      }
       if (p.isDiscrete || p.wraps || rng.nextDouble() < 0.3) return p.fromSlider(rng.nextDouble());
       // Three dice make a value near the default likelier than one far away.
       final off = rng.nextDouble() + rng.nextDouble() + rng.nextDouble() - 1.5;
       return p.fromSlider(p.toSlider(p.def) + off * 0.4);
     }
 
-    return copyWith(values: [for (final p in spec.params) pick(p)], seed: rng.nextInt(1000).toDouble());
+    return copyWith(values: [for (final (i, p) in spec.params.indexed) pick(p, values[i])], seed: rng.nextInt(1000).toDouble());
   }
 
-  Gene withValue(int i, double v) => copyWith(values: [...values]..[i] = v);
+  /// Sets one setting. Choosing a palette also turns palettes on, in filters
+  /// that can take their colors from elsewhere, and going to the custom one for
+  /// the first time starts from the colors that were in use.
+  Gene withValue(int i, double v) {
+    final next = [...values]..[i] = v;
+    if (spec.params[i].kind != ParamKind.palette) return copyWith(values: next);
+    for (final (k, p) in spec.params.indexed) {
+      final on = p.kind == ParamKind.choice ? p.choices.indexOf('Palette') : -1;
+      if (on >= 0) next[k] = on.toDouble();
+      if (p.name == 'Colored' && next[k] == 0) next[k] = 1;
+    }
+    return copyWith(values: next, colors: v == customPalette ? colors ?? stops : null);
+  }
 
   Map<String, Object?> toJson() => {
         'f': filterId,
@@ -111,7 +144,17 @@ class Gene {
         if (affects != AffectKind.all) 'a': affects.name,
         if (fromOriginal) 'src': true,
         if (!enabled) 'off': true,
+        if (colors case final c?) 'k': [for (final (at, color) in c) [at, color]],
       };
+
+  static List<ColorStop>? _colorsFrom(Object? j) {
+    if (j is! List || j.length < minStops || j.length > maxStops) return null;
+    return [
+      for (final s in j)
+        if (s case [final num at, final num color]) (at.toDouble().clamp(0.0, 1.0), color.toInt() | 0xFF000000)
+        else (0.0, 0xFF000000),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+  }
 
   /// Returns null when the filter no longer exists. Values are matched by
   /// position; missing ones get their default, and none goes past its furthest limit.
@@ -138,6 +181,7 @@ class Gene {
       affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,
       fromOriginal: j['src'] == true,
       enabled: j['off'] != true,
+      colors: _colorsFrom(j['k']),
     );
   }
 }

@@ -64,7 +64,7 @@ void main() {
           final starts = [
             Gene(filterId: f.id, seed: 7),
             Gene(filterId: f.id, seed: 7, values: [
-              for (final q in f.params) q.kind == ParamKind.choice ? q.def : q.fromSlider(0.55),
+              for (final q in f.params) q.isChoice ? q.def : q.fromSlider(0.55),
             ]),
           ];
           var fine = false;
@@ -95,6 +95,33 @@ void main() {
       await check('~affects_${a.name}', Genome([Gene(filterId: 'gen_plasma', affects: a)]));
     });
   }
+
+  test('a custom palette with the colors of a preset looks like the preset', () async {
+    for (final (id, stops) in paletteStops.indexed) {
+      if (id == customPalette) continue;
+      Gene gene(int palette) =>
+          Gene(filterId: 'gradient_map', values: [palette.toDouble(), 0, 0, 0, 0], colors: stops);
+      final preset = await check('palette', Genome([gene(id)]));
+      final custom = await check('palette', Genome([gene(customPalette)]));
+      // Rainbow is a curve, which straight blends only come close to.
+      expect(custom.distance(preset), lessThan(id == 9 ? 0.06 : 0.006), reason: 'palette $id');
+    }
+  });
+
+  test('every filter with palettes draws a custom one', () async {
+    const colors = [(0.0, 0xFF00FF00), (0.5, 0xFF0000FF), (1.0, 0xFFFF0000)];
+    final some = allFilters.where((f) => f.params.any((p) => p.kind == ParamKind.palette)).toList();
+    expect(some.length, 26);
+    final same = <String>[];
+    for (final f in some) {
+      final i = f.params.indexWhere((p) => p.kind == ParamKind.palette);
+      final g = Gene(filterId: f.id, seed: 7, colors: colors);
+      final a = await check('palette', Genome([g.withValue(i, 0)]));
+      final b = await check('palette', Genome([g.withValue(i, customPalette.toDouble())]));
+      if (a.distance(b) < 0.01) same.add(f.id);
+    }
+    expect(same, isEmpty);
+  });
 
   test('a very wide blur looks the same at full size', () async {
     final g = Genome([

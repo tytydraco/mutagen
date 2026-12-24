@@ -7,8 +7,10 @@ import 'package:mutagen/engine/filter.dart';
 import 'package:mutagen/engine/filters.g.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/session.dart';
+import 'package:mutagen/ui/color_picker.dart';
 import 'package:mutagen/ui/editor_page.dart';
 import 'package:mutagen/ui/filter_page.dart';
+import 'package:mutagen/ui/palette_page.dart';
 import 'package:mutagen/ui/theme.dart';
 import 'package:mutagen/ui/zoom_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +53,7 @@ void main() {
     await open(tester);
     await tester.tap(find.byTooltip('Search filters'));
     await settle(tester);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
     await tester.enterText(find.byType(TextField), 'swirl tiles');
     await settle(tester);
     await tester.tap(find.text('Swirl tiles').last);
@@ -298,6 +301,70 @@ void main() {
     await tester.tap(find.text('Done'));
     await settle(tester);
     expect(gene().values[2], inInclusiveRange(strength.min, strength.max));
+    await close(tester);
+  });
+
+  testWidgets('make a custom palette', (tester) async {
+    await open(tester);
+    s.apply(Genome([Gene(filterId: 'gradient_map')]), 'Map');
+    await settle(tester, 5);
+    await tester.tap(strip('Gradient map'));
+    await settle(tester);
+
+    // Choosing Custom among the presets opens the editor.
+    await tester.tap(find.widgetWithText(TextButton, 'Ember'));
+    await settle(tester);
+    await tester.drag(find.byType(PageView), const Offset(200, 0));
+    await settle(tester);
+    expect(find.text('Custom'), findsOneWidget);
+    await tester.tap(find.text('Use this'));
+    await settle(tester);
+    expect(find.text('Custom palette'), findsOneWidget);
+    List<ColorStop> stops() => tester.widget<PaletteBar>(find.byType(PaletteBar).last).stops;
+    expect(stops(), paletteStops[0]);
+
+    await tester.enterText(find.byType(TextField), '12ab9F');
+    await settle(tester, 3);
+    expect(stops().first, (0.0, 0xFF12AB9F));
+    await tester.tap(find.text('Add'));
+    await settle(tester, 3);
+    expect(stops().length, 5);
+    expect(stops()[1].$1, closeTo(1 / 6, 1e-6));
+
+    // Drag the new one along the bar, where its neighbor stops it.
+    final bar = tester.getRect(find.byType(PaletteBar).last);
+    final from = Offset(bar.left + 16 + (bar.width - 32) / 6, bar.center.dy);
+    await tester.dragFrom(from, const Offset(300, 0));
+    await settle(tester, 3);
+    expect(stops()[1].$1, closeTo(1 / 3, 1e-6));
+    expect(stops()[2].$1, closeTo(1 / 3, 1e-6));
+
+    // The field of shades takes the touch instead of scrolling the page.
+    final field = find.descendant(of: find.byType(ColorPicker), matching: find.byType(RawGestureDetector)).first;
+    final top = tester.getTopLeft(find.byType(ColorPicker));
+    final corner = tester.getTopRight(field);
+    final touch = await tester.startGesture(corner + const Offset(-60, 80));
+    await touch.moveTo(corner + const Offset(-1, 40));
+    await touch.moveTo(corner + const Offset(20, -5));
+    await touch.up();
+    await settle(tester, 3);
+    expect(tester.getTopLeft(find.byType(ColorPicker)), top);
+    final hsv = HSVColor.fromColor(Color(stops()[1].$2));
+    expect((hsv.saturation, hsv.value), (1.0, 1.0));
+
+    await tester.tap(find.text('Remove'));
+    await settle(tester, 3);
+    await tester.tap(find.text('Reverse'));
+    await settle(tester, 3);
+    expect(stops().last, (1.0, 0xFF12AB9F));
+    final made = stops();
+    await tester.tap(find.text('Done').last);
+    await settle(tester);
+    expect(find.text('Edit colors'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(s.genome.genes.single.stops, made);
+    expect(s.genome.genes.single.values.first, customPalette);
     await close(tester);
   });
 }

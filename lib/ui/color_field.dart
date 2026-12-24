@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'controls.dart';
+import 'color_picker.dart';
 import 'theme.dart';
 
 /// A row that shows a color and opens a picker for it.
@@ -79,32 +79,10 @@ class _ColorSheetState extends State<_ColorSheet> {
     0xFFFFFFFF, 0xFFF3EBDD, 0xFF808080, 0xFF000000, 0xFF101A3A, 0xFFE4572E, 0xFFF2B134, 0xFF2A9D8F, 0x00000000, //
   ];
 
-  // Kept as hue, saturation and brightness: black would otherwise forget its hue.
-  late HSVColor _hsv = HSVColor.fromColor(Color(widget.color));
-  late final _hex = TextEditingController(text: _text);
+  late int _color = widget.color;
 
-  int get _argb => _hsv.toColor().toARGB32();
-  String get _text => (_argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
-
-  void _set(HSVColor c) => setState(() {
-        _hsv = c;
-        _hex.text = _text;
-      });
-
-  @override
-  void dispose() {
-    _hex.dispose();
-    super.dispose();
-  }
-
-  Widget _slider(String label, double v, HSVColor Function(double) make, {bool rainbow = false}) => LabeledSlider(
-        label: label,
-        valueText: rainbow ? '${(v * 360).round()}°' : '${(v * 100).round()}%',
-        value: v,
-        rainbow: rainbow,
-        onStart: () {},
-        onChanged: (t) => _set(make(t)),
-      );
+  // Loads a tapped swatch into the picker.
+  int _picker = 0;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -114,21 +92,9 @@ class _ColorSheetState extends State<_ColorSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(children: [
-                _Swatch(color: _argb, size: 48),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 130,
-                  child: TextField(
-                    controller: _hex,
-                    decoration: const InputDecoration(labelText: 'Hex', prefixText: '#', isDense: true),
-                    onChanged: (v) {
-                      final n = v.length == 6 ? int.tryParse(v, radix: 16) : null;
-                      if (n != null) setState(() => _hsv = HSVColor.fromColor(Color(0xFF000000 | n)));
-                    },
-                  ),
-                ),
+                _Swatch(color: _color, size: 48),
                 const Spacer(),
-                FilledButton(onPressed: () => Navigator.pop(context, _argb), child: const Text('Use')),
+                FilledButton(onPressed: () => Navigator.pop(context, _color), child: const Text('Use')),
               ]),
             ),
             Padding(
@@ -140,17 +106,22 @@ class _ColorSheetState extends State<_ColorSheet> {
                     label: c == 0 ? 'Transparent' : '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
                     child: InkWell(
                       borderRadius: BorderRadius.circular(8),
-                      onTap: () => _set(HSVColor.fromColor(Color(c))),
+                      onTap: () => setState(() {
+                        _color = c;
+                        _picker++;
+                      }),
                       child: _Swatch(color: c, size: 44),
                     ),
                   ),
               ]),
             ),
-            const SizedBox(height: 8),
-            _slider('Hue', _hsv.hue / 360, (t) => _hsv.withHue(t * 360 % 360), rainbow: true),
-            _slider('Saturation', _hsv.saturation, _hsv.withSaturation),
-            _slider('Brightness', _hsv.value, _hsv.withValue),
-            _slider('Opacity', _hsv.alpha, _hsv.withAlpha),
+            const SizedBox(height: 12),
+            ColorPicker(
+              key: ValueKey(_picker),
+              color: _color,
+              withOpacity: true,
+              onChanged: (c) => setState(() => _color = c),
+            ),
           ]),
         ),
       );

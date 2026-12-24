@@ -156,7 +156,7 @@ class ParamControl extends StatelessWidget {
       onChanged(v);
     }
 
-    if (spec.kind == ParamKind.choice) {
+    if (spec.isChoice) {
       return OptionPicker(
         label: spec.name,
         options: spec.choices,

@@ -11,6 +11,14 @@ uniform vec4 uRes;   // width, height, flip textures vertically (0/1), seed
 uniform vec4 uA;     // parameters 0-3
 uniform vec4 uB;     // parameters 4-7
 uniform vec4 uC;     // parameters 8-11
+uniform vec4 uK0;    // the colors of a custom palette, and where each one sits
+uniform vec4 uK1;
+uniform vec4 uK2;
+uniform vec4 uK3;
+uniform vec4 uK4;
+uniform vec4 uK5;
+uniform vec4 uK6;
+uniform vec4 uK7;
 uniform vec2 uPass;  // pass index, pass count
 uniform sampler2D uTex;
 #ifdef BLUR
@@ -100,10 +108,20 @@ vec3 ramp4(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
   t = sat1(t) * 3.0;
   return t < 1.0 ? mix(a, b, t) : t < 2.0 ? mix(b, c, t - 1.0) : mix(c, d, t - 2.0);
 }
-// Keep this list in step with PALETTES in tool/gen.dart.
+// Each color takes over from the one before it. Unused ones repeat the last.
+vec3 blendTo(vec3 v, vec4 a, vec4 b, float t) { return mix(v, b.rgb, sat1((t - a.w) / max(b.w - a.w, 1e-4))); }
+vec3 custom(float t) {
+  t = sat1(t);
+  vec3 v = blendTo(uK0.rgb, uK0, uK1, t);
+  v = blendTo(v, uK1, uK2, t); v = blendTo(v, uK2, uK3, t); v = blendTo(v, uK3, uK4, t);
+  v = blendTo(v, uK4, uK5, t); v = blendTo(v, uK5, uK6, t); return blendTo(v, uK6, uK7, t);
+}
+// Keep this list in step with palettes in tool/gen.dart, which also reads the
+// colors from here for the palette editor.
 vec3 palette(float id, float t) {
   vec3 a = vec3(0.0), b = a, c = a, d = a;
   id = floor(id + 0.5);
+  if (id == 26.0) return custom(t);
   if (id == 0.0) { a = vec3(.04,.02,.10); b = vec3(.55,.06,.38); c = vec3(.98,.45,.16); d = vec3(1.,.95,.70); }
   if (id == 1.0) { a = vec3(.02,.05,.16); b = vec3(.02,.34,.50); c = vec3(.35,.78,.72); d = vec3(.96,.98,.86); }
   if (id == 2.0) { a = vec3(.13,.03,.29); b = vec3(.86,.11,.50); c = vec3(.20,.72,.92); d = vec3(.98,.98,.72); }

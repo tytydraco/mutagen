@@ -4,6 +4,39 @@ import 'filter.dart';
 
 const filterCategories = ['Color', 'Blur and light', 'Distort', 'Stylize', 'Glitch', 'Texture', 'Layer', 'Generate'];
 
+const customPalette = 26;
+
+/// The colors of each palette, by number: where they sit from 0 to 1, and ARGB.
+const paletteStops = <List<ColorStop>>[
+  [(0.0, 0xFF0A051A), (0.3333333333333333, 0xFF8C0F61), (0.6666666666666666, 0xFFFA7329), (1.0, 0xFFFFF2B3)], // Ember
+  [(0.0, 0xFF050D29), (0.3333333333333333, 0xFF055780), (0.6666666666666666, 0xFF59C7B8), (1.0, 0xFFF5FADB)], // Tide
+  [(0.0, 0xFF21084A), (0.3333333333333333, 0xFFDB1C80), (0.6666666666666666, 0xFF33B8EB), (1.0, 0xFFFAFAB8)], // Candy
+  [(0.0, 0xFF0D1A0F), (0.3333333333333333, 0xFF38612B), (0.6666666666666666, 0xFFBDB04D), (1.0, 0xFFF7EDC7)], // Moss
+  [(0.0, 0xFF000059), (0.3333333333333333, 0xFF00BFBF), (0.6666666666666666, 0xFFF2E61A), (1.0, 0xFFD90D0D)], // Heatmap
+  [(0.0, 0xFF1A171F), (0.3333333333333333, 0xFF5C4D6B), (0.6666666666666666, 0xFFD99E99), (1.0, 0xFFFFEDDB)], // Dusk
+  [(0.0, 0xFF0F380F), (0.3333333333333333, 0xFF306130), (0.6666666666666666, 0xFF8CAB0F), (1.0, 0xFFBFD94D)], // Handheld
+  [(0.0, 0xFF120505), (0.3333333333333333, 0xFF9E0D0D), (0.6666666666666666, 0xFFEDCCAD), (1.0, 0xFFFFFFF7)], // Poster
+  [(0.0, 0xFF170A59), (0.3333333333333333, 0xFF6659F2), (0.6666666666666666, 0xFFFF8CBF), (1.0, 0xFFFFEB8C)], // Vapor
+  [(0.0, 0xFFFF4242), (0.16666666666666666, 0xFFBF00C2), (0.3333333333333333, 0xFF403DFF), (0.5, 0xFF00BDBD), (0.6666666666666666, 0xFF40FF3D), (0.8333333333333334, 0xFFBFC200), (1.0, 0xFFFF4242)], // Rainbow
+  [(0.0, 0xFF21144D), (0.3333333333333333, 0xFFC2386B), (0.6666666666666666, 0xFFFC8F5C), (1.0, 0xFFFFE09E)], // Sunset beach
+  [(0.0, 0xFF00081A), (0.3333333333333333, 0xFF002E59), (0.6666666666666666, 0xFF0D8C9E), (1.0, 0xFFB8FFDB)], // Deep sea
+  [(0.0, 0xFF1F031A), (0.3333333333333333, 0xFF730852), (0.6666666666666666, 0xFFDB3373), (1.0, 0xFFFFCCD6)], // Berry
+  [(0.0, 0xFF240D08), (0.3333333333333333, 0xFF85290F), (0.6666666666666666, 0xFFE0801A), (1.0, 0xFFFAE08C)], // Autumn
+  [(0.0, 0xFF0D142E), (0.3333333333333333, 0xFF3D6BAD), (0.6666666666666666, 0xFF9ED6F5), (1.0, 0xFFFFFFFF)], // Ice
+  [(0.0, 0xFF080F05), (0.3333333333333333, 0xFF1F6B0D), (0.6666666666666666, 0xFF9EF214), (1.0, 0xFFFAFFB3)], // Toxic
+  [(0.0, 0xFF33171F), (0.3333333333333333, 0xFF9E4D38), (0.6666666666666666, 0xFFE8A86B), (1.0, 0xFFFCEDCC)], // Desert
+  [(0.0, 0xFF4D1A73), (0.3333333333333333, 0xFFFA66B3), (0.6666666666666666, 0xFF8CD1FF), (1.0, 0xFFFFF5CC)], // Bubblegum
+  [(0.0, 0xFF000000), (0.3333333333333333, 0xFF383840), (0.6666666666666666, 0xFF9E9C99), (1.0, 0xFFFFFAF0)], // Noir
+  [(0.0, 0xFF140D05), (0.3333333333333333, 0xFF6B420F), (0.6666666666666666, 0xFFDBA633), (1.0, 0xFFFFF2B3)], // Gold leaf
+  [(0.0, 0xFF051417), (0.3333333333333333, 0xFF0A5C42), (0.6666666666666666, 0xFF80B333), (1.0, 0xFFFFE066)], // Jungle
+  [(0.0, 0xFF081A52), (0.3333333333333333, 0xFFCC1A2E), (0.6666666666666666, 0xFFFAF5EB), (1.0, 0xFF3380CC)], // Flag
+  [(0.0, 0xFF0D0033), (0.3333333333333333, 0xFFF20099), (0.6666666666666666, 0xFFF2F200), (1.0, 0xFF00F2CC)], // Acid
+  [(0.0, 0xFF1A388C), (0.3333333333333333, 0xFF00998C), (0.6666666666666666, 0xFFFF6B66), (1.0, 0xFFFFED73)], // Riso
+  [(0.0, 0xFF260A0F), (0.3333333333333333, 0xFF73292E), (0.6666666666666666, 0xFFC78570), (1.0, 0xFFF5E0CC)], // Rosewood
+  [(0.0, 0xFF080A26), (0.3333333333333333, 0xFF29338C), (0.6666666666666666, 0xFF1ACC8C), (1.0, 0xFFD9FFA6)], // Aurora
+  [], // Custom
+];
+
 const allFilters = <FilterSpec>[
   FilterSpec('alien_map', 'Alien map', 'Color', [
     ParamSpec('Red frequency', 0.0, 5.0, 1.0, ParamKind.number, reach: (0.0, 50.0)),
@@ -94,7 +127,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Bleach', 0.0, 1.0, 0.2, ParamKind.number),
   ]),
   FilterSpec('gradient_map', 'Gradient map', 'Color', [
-    ParamSpec('Palette', 0.0, 25.0, 0.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 0.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Repeat', 0.5, 5.0, 1.0, ParamKind.number, reach: (0.05, 50.0)),
     ParamSpec('Shift', 0.0, 1.0, 0.0, ParamKind.number, reach: (0.0, 2.0)),
     ParamSpec('Reverse', 0.0, 1.0, 0.0, ParamKind.choice, choices: ['No', 'Yes']),
@@ -149,7 +182,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Output white', 0.5, 1.0, 1.0, ParamKind.number),
   ]),
   FilterSpec('palette_snap', 'Limited palette', 'Color', [
-    ParamSpec('Palette', 0.0, 25.0, 2.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 2.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Colors', 2.0, 10.0, 5.0, ParamKind.whole, reach: (2.0, 100.0)),
     ParamSpec('Match by', 0.0, 1.0, 0.0, ParamKind.choice, choices: ['Nearest color', 'Brightness']),
     ParamSpec('Dither', 0.0, 1.0, 0.3, ParamKind.number),
@@ -720,7 +753,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Thickness', 0.5, 5.0, 1.5, ParamKind.number, reach: (0.125, 50.0)),
     ParamSpec('Smoothness', 0.001, 0.04, 0.01, ParamKind.number, reach: (0.001, 0.4)),
     ParamSpec('Style', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Dark on image', 'Light on black', 'Palette']),
-    ParamSpec('Palette', 0.0, 25.0, 1.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 1.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
   ], blurParam: 2, blurScale: 1),
   FilterSpec('cross_stitch', 'Cross stitch', 'Stylize', [
     ParamSpec('Stitch size', 0.008, 0.08, 0.02, ParamKind.log, reach: (0.0008, 0.8)),
@@ -859,7 +892,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Pixel size', 0.002, 0.03, 0.005, ParamKind.log, reach: (0.002, 0.3)),
     ParamSpec('Levels', 2.0, 8.0, 2.0, ParamKind.whole, reach: (2.0, 80.0)),
     ParamSpec('Color', 0.0, 2.0, 1.0, ParamKind.choice, choices: ['Mono', 'RGB', 'Palette']),
-    ParamSpec('Palette', 0.0, 25.0, 0.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 0.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Strength', 0.0, 1.5, 1.0, ParamKind.number, reach: (0.0, 15.0)),
   ]),
   FilterSpec('pencil', 'Pencil sketch', 'Stylize', [
@@ -1202,7 +1235,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Shadow', 0.0, 1.0, 0.6, ParamKind.number),
     ParamSpec('Distance', 0.0, 0.06, 0.018, ParamKind.number, reach: (0.0, 0.6)),
     ParamSpec('Smoothness', 0.002, 0.04, 0.012, ParamKind.number, reach: (0.002, 0.4)),
-    ParamSpec('Palette', 0.0, 25.0, 5.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 5.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Original colors', 0.0, 1.0, 0.0, ParamKind.number),
   ], blurParam: 3, blurScale: 1),
   FilterSpec('shape_window', 'Picture in a shape', 'Layer', [
@@ -1248,13 +1281,13 @@ const allFilters = <FilterSpec>[
     ParamSpec('Zoom', 0.3, 4.0, 1.0, ParamKind.log, reach: (0.03, 40.0)),
     ParamSpec('Offset X', -1.0, 1.0, 0.0, ParamKind.number, reach: (-2.0, 2.0)),
     ParamSpec('Offset Y', -1.0, 1.0, 0.0, ParamKind.number, reach: (-2.0, 2.0)),
-    ParamSpec('Palette', 0.0, 25.0, 8.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 8.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Color cycles', 0.5, 6.0, 2.0, ParamKind.number, reach: (0.05, 60.0)),
   ]),
   FilterSpec('gen_cells', 'Cells', 'Generate', [
     ParamSpec('Scale', 2.0, 40.0, 8.0, ParamKind.log, reach: (0.2, 400.0)),
     ParamSpec('Style', 0.0, 3.0, 0.0, ParamKind.choice, choices: ['Bubbles', 'Cracks', 'Flat', 'Ridges']),
-    ParamSpec('Palette', 0.0, 25.0, 1.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 1.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Contrast', 0.5, 3.0, 1.2, ParamKind.number, reach: (0.25, 30.0)),
   ], seeded: true),
   FilterSpec('gen_circuit', 'Circuit board', 'Generate', [
@@ -1268,7 +1301,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Scale', 0.5, 16.0, 3.0, ParamKind.log, reach: (0.125, 160.0)),
     ParamSpec('Contrast', 0.5, 5.0, 1.8, ParamKind.number, reach: (0.5, 50.0)),
     ParamSpec('Stretch', 0.1, 5.0, 1.0, ParamKind.log, reach: (0.01, 50.0)),
-    ParamSpec('Palette', 0.0, 25.0, 1.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 1.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Colored', 0.0, 1.0, 0.0, ParamKind.number),
   ], seeded: true),
   FilterSpec('gen_confetti', 'Confetti shapes', 'Generate', [
@@ -1282,7 +1315,7 @@ const allFilters = <FilterSpec>[
   FilterSpec('gen_topo', 'Contour terrain', 'Generate', [
     ParamSpec('Scale', 0.5, 8.0, 2.0, ParamKind.log, reach: (0.05, 80.0)),
     ParamSpec('Levels', 3.0, 30.0, 12.0, ParamKind.whole, reach: (3.0, 300.0)),
-    ParamSpec('Palette', 0.0, 25.0, 3.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 3.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Line strength', 0.0, 1.0, 0.5, ParamKind.number, reach: (0.0, 10.0)),
     ParamSpec('Relief', 0.0, 1.0, 0.5, ParamKind.number, reach: (0.0, 10.0)),
   ], seeded: true),
@@ -1290,13 +1323,13 @@ const allFilters = <FilterSpec>[
     ParamSpec('Height', 0.2, 1.5, 0.8, ParamKind.number, reach: (0.1, 15.0)),
     ParamSpec('Scale', 1.0, 10.0, 3.0, ParamKind.log, reach: (0.1, 100.0)),
     ParamSpec('Turbulence', 0.0, 1.0, 0.5, ParamKind.number, reach: (0.0, 10.0)),
-    ParamSpec('Palette', 0.0, 25.0, 0.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 0.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
   ], seeded: true),
   FilterSpec('gen_flowlines', 'Flow lines', 'Generate', [
     ParamSpec('Scale', 0.5, 8.0, 1.8, ParamKind.log, reach: (0.05, 80.0)),
     ParamSpec('Lines', 5.0, 80.0, 28.0, ParamKind.number, reach: (0.5, 800.0)),
     ParamSpec('Swirl', 0.0, 4.0, 1.5, ParamKind.number, reach: (0.0, 40.0)),
-    ParamSpec('Palette', 0.0, 25.0, 8.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 8.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Thickness', 0.1, 0.9, 0.4, ParamKind.number),
   ], seeded: true),
   FilterSpec('gen_galaxy', 'Galaxy', 'Generate', [
@@ -1309,7 +1342,7 @@ const allFilters = <FilterSpec>[
   ], seeded: true),
   FilterSpec('gen_hexgrid', 'Hexagon grid', 'Generate', [
     ParamSpec('Size', 0.02, 0.4, 0.1, ParamKind.log, reach: (0.002, 1.6)),
-    ParamSpec('Palette', 0.0, 25.0, 1.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 1.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Style', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Random tiles', 'Rings', 'Outline']),
     ParamSpec('Line width', 0.0, 0.5, 0.08, ParamKind.number),
     ParamSpec('Wave', 0.0, 1.0, 0.3, ParamKind.number, reach: (0.0, 10.0)),
@@ -1325,14 +1358,14 @@ const allFilters = <FilterSpec>[
     ParamSpec('C real', -1.0, 0.5, -0.74, ParamKind.number, reach: (-10.0, 5.0)),
     ParamSpec('C imaginary', -0.8, 0.8, 0.18, ParamKind.number, reach: (-8.0, 8.0)),
     ParamSpec('Zoom', 0.5, 12.0, 1.0, ParamKind.log, reach: (0.05, 120.0)),
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Color cycles', 0.5, 8.0, 2.0, ParamKind.number, reach: (0.05, 80.0)),
     ParamSpec('Rotation', 0.0, 360.0, 0.0, ParamKind.deg),
   ]),
   FilterSpec('gen_lava', 'Lava lamp', 'Generate', [
     ParamSpec('Blobs', 2.0, 16.0, 9.0, ParamKind.whole),
     ParamSpec('Size', 0.03, 0.3, 0.12, ParamKind.number),
-    ParamSpec('Palette', 0.0, 25.0, 8.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 8.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Bands', 0.0, 8.0, 0.0, ParamKind.whole, reach: (0.0, 80.0)),
     ParamSpec('Softness', 0.0, 1.0, 0.4, ParamKind.number),
   ], seeded: true),
@@ -1344,7 +1377,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Angle', 0.0, 360.0, 90.0, ParamKind.deg),
   ], seeded: true),
   FilterSpec('gen_linear', 'Linear gradient', 'Generate', [
-    ParamSpec('Palette', 0.0, 25.0, 0.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 0.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Angle', 0.0, 360.0, 90.0, ParamKind.deg),
     ParamSpec('Repeat', 0.5, 12.0, 1.0, ParamKind.number, reach: (0.125, 120.0)),
     ParamSpec('Shift', 0.0, 1.0, 0.0, ParamKind.number, reach: (0.0, 2.0)),
@@ -1354,12 +1387,12 @@ const allFilters = <FilterSpec>[
     ParamSpec('Position X', -2.0, 0.5, -0.745, ParamKind.number, reach: (-2.0, 1.0)),
     ParamSpec('Position Y', -1.2, 1.2, 0.113, ParamKind.number, reach: (-2.4, 2.4)),
     ParamSpec('Zoom', 0.4, 300.0, 12.0, ParamKind.log, reach: (0.04, 3000.0)),
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Color cycles', 0.5, 10.0, 3.0, ParamKind.number, reach: (0.05, 100.0)),
     ParamSpec('Shape', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Mandelbrot', 'Burning ship', 'Tricorn']),
   ]),
   FilterSpec('gen_marble', 'Marble', 'Generate', [
-    ParamSpec('Palette', 0.0, 25.0, 5.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 5.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Veins', 1.0, 20.0, 5.0, ParamKind.number, reach: (0.1, 200.0)),
     ParamSpec('Swirl', 0.0, 8.0, 3.0, ParamKind.number, reach: (0.0, 80.0)),
     ParamSpec('Scale', 0.5, 8.0, 2.0, ParamKind.log, reach: (0.05, 80.0)),
@@ -1370,7 +1403,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Separation', 0.0, 0.8, 0.2, ParamKind.number, reach: (0.0, 8.0)),
     ParamSpec('Sources', 2.0, 5.0, 2.0, ParamKind.whole, reach: (2.0, 50.0)),
     ParamSpec('Sharpness', 0.0, 1.0, 0.6, ParamKind.number, reach: (0.0, 10.0)),
-    ParamSpec('Palette', 0.0, 25.0, 7.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 7.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
   ], seeded: true),
   FilterSpec('gen_synthwave', 'Neon horizon', 'Generate', [
     ParamSpec('Horizon', 0.3, 0.8, 0.55, ParamKind.number),
@@ -1384,7 +1417,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Roots', 3.0, 7.0, 3.0, ParamKind.whole, reach: (3.0, 70.0)),
     ParamSpec('Zoom', 0.3, 8.0, 1.0, ParamKind.log, reach: (0.03, 80.0)),
     ParamSpec('Relaxation', 0.5, 1.9, 1.0, ParamKind.number, reach: (0.05, 19.0)),
-    ParamSpec('Palette', 0.0, 25.0, 2.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 2.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Shading', 0.0, 1.0, 0.8, ParamKind.number, reach: (0.0, 4.0)),
     ParamSpec('Rotation', 0.0, 360.0, 0.0, ParamKind.deg),
   ]),
@@ -1401,7 +1434,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Folds', 1.0, 7.0, 4.0, ParamKind.whole),
     ParamSpec('Scale', 1.1, 2.0, 1.5, ParamKind.number, reach: (0.11, 20.0)),
     ParamSpec('Glow', 0.002, 0.04, 0.01, ParamKind.number, reach: (0.0005, 0.16)),
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Phase', 0.0, 1.0, 0.3, ParamKind.number),
   ]),
   FilterSpec('gen_plaid', 'Plaid', 'Generate', [
@@ -1413,13 +1446,13 @@ const allFilters = <FilterSpec>[
     ParamSpec('Darkness', 0.0, 1.0, 0.4, ParamKind.number),
   ]),
   FilterSpec('gen_plasma', 'Plasma', 'Generate', [
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Scale', 1.0, 20.0, 5.0, ParamKind.log, reach: (0.1, 200.0)),
     ParamSpec('Turbulence', 0.0, 4.0, 1.0, ParamKind.number, reach: (0.0, 40.0)),
     ParamSpec('Color cycles', 0.5, 5.0, 1.2, ParamKind.number, reach: (0.05, 50.0)),
   ], seeded: true),
   FilterSpec('gen_radial', 'Radial gradient', 'Generate', [
-    ParamSpec('Palette', 0.0, 25.0, 4.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 4.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Repeat', 0.5, 14.0, 1.4, ParamKind.number, reach: (0.125, 140.0)),
     ParamSpec('Center X', 0.0, 1.0, 0.5, ParamKind.number),
     ParamSpec('Center Y', 0.0, 1.0, 0.5, ParamKind.number),
@@ -1430,7 +1463,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Drops', 1.0, 12.0, 6.0, ParamKind.whole),
     ParamSpec('Wavelength', 0.01, 0.2, 0.05, ParamKind.log, reach: (0.001, 2.0)),
     ParamSpec('Fade', 0.0, 8.0, 3.0, ParamKind.number, reach: (0.0, 80.0)),
-    ParamSpec('Palette', 0.0, 25.0, 1.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 1.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Sharpness', 0.0, 1.0, 0.3, ParamKind.number, reach: (0.0, 10.0)),
   ], seeded: true),
   FilterSpec('gen_rose', 'Rose curve', 'Generate', [
@@ -1455,7 +1488,7 @@ const allFilters = <FilterSpec>[
     ParamSpec('Brightness', 0.0, 1.0, 0.9, ParamKind.number),
   ]),
   FilterSpec('gen_conic', 'Spiral gradient', 'Generate', [
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Arms', 1.0, 12.0, 2.0, ParamKind.whole, reach: (1.0, 120.0)),
     ParamSpec('Twist', -6.0, 6.0, 1.5, ParamKind.number, reach: (-60.0, 60.0)),
     ParamSpec('Center X', 0.0, 1.0, 0.5, ParamKind.number),
@@ -1467,13 +1500,13 @@ const allFilters = <FilterSpec>[
     ParamSpec('Layers', 1.0, 16.0, 9.0, ParamKind.whole, reach: (1.0, 160.0)),
     ParamSpec('Layer twist', 0.0, 30.0, 6.0, ParamKind.deg),
     ParamSpec('Line width', 0.5, 6.0, 1.6, ParamKind.number, reach: (0.125, 60.0)),
-    ParamSpec('Palette', 0.0, 25.0, 9.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 9.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
   ]),
   FilterSpec('gen_carpet', 'Square fractal', 'Generate', [
     ParamSpec('Depth', 1.0, 6.0, 4.0, ParamKind.whole, reach: (1.0, 60.0)),
     ParamSpec('Rotation step', 0.0, 90.0, 0.0, ParamKind.deg),
     ParamSpec('Hole size', 0.1, 0.45, 0.1667, ParamKind.number, reach: (0.05, 0.45)),
-    ParamSpec('Palette', 0.0, 25.0, 3.0, ParamKind.choice, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora']),
+    ParamSpec('Palette', 0.0, 26.0, 3.0, ParamKind.palette, choices: ['Ember', 'Tide', 'Candy', 'Moss', 'Heatmap', 'Dusk', 'Handheld', 'Poster', 'Vapor', 'Rainbow', 'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', 'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', 'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', 'Aurora', 'Custom']),
     ParamSpec('Zoom', 0.3, 4.0, 1.0, ParamKind.log, reach: (0.03, 4.0)),
   ]),
   FilterSpec('gen_stars', 'Star field', 'Generate', [

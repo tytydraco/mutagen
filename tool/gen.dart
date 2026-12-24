@@ -2,6 +2,7 @@
 // catalogue (lib/engine/filters.g.dart) and the shader list in pubspec.yaml.
 // Run: dart run tool/gen.dart
 import 'dart:io';
+import 'dart:math' as math;
 
 // In step with palette() in shaders/fx/lib.glsl.
 const palettes = [
@@ -10,8 +11,32 @@ const palettes = [
   'Sunset beach', 'Deep sea', 'Berry', 'Autumn', 'Ice', //
   'Toxic', 'Desert', 'Bubblegum', 'Noir', 'Gold leaf', //
   'Jungle', 'Flag', 'Acid', 'Riso', 'Rosewood', //
-  'Aurora', //
+  'Aurora', 'Custom', //
 ];
+
+/// The colors of each palette in lib.glsl, as "(position, ARGB)" pairs.
+String paletteStops() {
+  final glsl = File('shaders/fx/lib.glsl').readAsStringSync();
+  String stop(double at, Iterable<double> rgb) =>
+      '($at, 0xFF${rgb.map((v) => (v * 255).round().toRadixString(16).padLeft(2, '0')).join().toUpperCase()})';
+  String line(int id) {
+    if (palettes[id] == 'Custom') return '';
+    // The one that is a formula.
+    if (palettes[id] == 'Rainbow') {
+      return [
+        for (var i = 0; i < 7; i++)
+          stop(i / 6, [0, 0.33, 0.67].map((p) => 0.5 + 0.5 * math.cos(2 * math.pi * (i / 6 + p)))),
+      ].join(', ');
+    }
+    final row = RegExp('id == $id\\.0\\) \\{(.*)\\}').firstMatch(glsl)![1]!;
+    final colors = RegExp(r'vec3\(([^)]*)\)').allMatches(row).toList();
+    return [
+      for (final (i, m) in colors.indexed) stop(i / (colors.length - 1), m[1]!.split(',').map(double.parse)),
+    ].join(', ');
+  }
+
+  return [for (var i = 0; i < palettes.length; i++) '  [${line(i)}], // ${palettes[i]}\n'].join();
+}
 const categoryOrder = [
   'Color', 'Blur and light', 'Distort', 'Stylize', //
   'Glitch', 'Texture', 'Layer', 'Generate',
@@ -48,7 +73,7 @@ void main() {
           _ => const <String>[],
         };
         if (choices.isNotEmpty && choices.length != nums[1] + 1) fail('choice count: $line');
-        final k = switch (kind) { 'int' => 'whole', 'palette' => 'choice', _ => kind };
+        final k = switch (kind) { 'int' => 'whole', _ => kind };
         var reach = '';
         if (parts.length > 3) {
           final [lo, hi] = parts[3].split(RegExp(r'\s+')).map(double.parse).toList();
@@ -84,6 +109,9 @@ void main() {
       '// dart format off\n'
       "import 'filter.dart';\n\n"
       'const filterCategories = [${categoryOrder.map(q).join(', ')}];\n\n'
+      'const customPalette = ${palettes.indexOf('Custom')};\n\n'
+      '/// The colors of each palette, by number: where they sit from 0 to 1, and ARGB.\n'
+      'const paletteStops = <List<ColorStop>>[\n${paletteStops()}];\n\n'
       'const allFilters = <FilterSpec>[\n${specs.map((s) => s.code).join()}];\n');
 
   final pub = File('pubspec.yaml');

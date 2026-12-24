@@ -5,8 +5,12 @@ import 'filters.g.dart';
 /// How a parameter is stored, shown and randomized.
 ///
 /// [deg] is shown in degrees and sent to the shader in radians. [hue] is 0..1
-/// around the color wheel. [log] spreads small values across the slider.
-enum ParamKind { number, log, whole, deg, hue, choice }
+/// around the color wheel. [palette] is a [choice] among color palettes, one of
+/// which the user makes. [log] spreads small values across the slider.
+enum ParamKind { number, log, whole, deg, hue, choice, palette }
+
+/// One color of a palette: its place from 0 to 1, and ARGB.
+typedef ColorStop = (double, int);
 
 class ParamSpec {
   const ParamSpec(this.name, this.min, this.max, this.def, this.kind, {this.choices = const [], this.reach});
@@ -31,7 +35,8 @@ class ParamSpec {
       : ParamSpec(name, math.max(lowest, min < 0 ? min * k : min / k), math.min(highest, max * k), def, kind,
           reach: reach);
 
-  bool get isDiscrete => kind == ParamKind.whole || kind == ParamKind.choice;
+  bool get isChoice => kind == ParamKind.choice || kind == ParamKind.palette;
+  bool get isDiscrete => kind == ParamKind.whole || isChoice;
 
   /// Whether the two ends of the range are the same place.
   bool get wraps => kind == ParamKind.hue || (kind == ParamKind.deg && max - min == 360);
@@ -49,7 +54,7 @@ class ParamSpec {
   double toShader(double v) => kind == ParamKind.deg ? v * math.pi / 180 : v;
 
   String format(double v) => switch (kind) {
-        ParamKind.choice => choices[v.round().clamp(0, choices.length - 1)],
+        ParamKind.choice || ParamKind.palette => choices[v.round().clamp(0, choices.length - 1)],
         ParamKind.whole => v.round().toString(),
         ParamKind.deg => '${v.round()}°',
         ParamKind.hue => '${(v * 360).round()}°',

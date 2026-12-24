@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'filter.dart';
 import 'genome.dart';
 
 /// Runs a [Genome] over an image on the GPU.
@@ -120,6 +121,13 @@ class Renderer {
     _set4(s, 'uA', v[0], v[1], v[2], v[3]);
     _set4(s, 'uB', v[4], v[5], v[6], v[7]);
     _set4(s, 'uC', v[8], v[9], v[10], v[11]);
+    if (g.spec.params.any((p) => p.kind == ParamKind.palette)) {
+      final stops = g.stops;
+      for (var i = 0; i < maxStops; i++) {
+        final (at, color) = stops[math.min(i, stops.length - 1)];
+        _set4(s, 'uK$i', (color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255, at);
+      }
+    }
     if (g.spec.passes > 1) {
       _tryUniform(() => s.getUniformVec2('uPass').set(pass.toDouble(), g.spec.passes.toDouble()));
     }

@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/blend.dart';
+import '../engine/filter.dart';
+import '../engine/filters.g.dart';
 import '../engine/genome.dart';
 import '../session.dart';
 import 'controls.dart';
 import 'gallery.dart';
+import 'palette_page.dart';
 import 'theme.dart';
 import 'zoom_view.dart';
 
@@ -90,7 +93,28 @@ class _FilterPageState extends State<FilterPage> {
         );
       }),
     );
-    if (gene != null && mounted) _set(gene);
+    if (gene == null || !mounted) return;
+    _set(gene);
+    // Picking Custom means wanting to choose the colors.
+    final i = gene.spec.params.indexWhere((p) => p.kind == ParamKind.palette);
+    if (i >= 0 && gene.values[i] == customPalette && now.values[i] != customPalette) await _editPalette(i);
+  }
+
+  /// Opens the colors of the palette in use, and makes them the custom one.
+  Future<void> _editPalette(int i) async {
+    final g = _g, gene = _gene;
+    Gene custom(List<ColorStop> c) => gene.copyWith(colors: c).withValue(i, customPalette.toDouble());
+    final colors = await Navigator.push(
+      context,
+      MaterialPageRoute<List<ColorStop>>(
+        builder: (_) => PalettePage(
+          session: widget.session,
+          colors: gene.stops,
+          draw: (c) => g.replace(_i, custom(c).copyWith(enabled: true)),
+        ),
+      ),
+    );
+    if (colors != null && mounted) _set(custom(colors));
   }
 
   /// A choice among [options], where [make] gives the gene with one chosen.
@@ -151,7 +175,7 @@ class _FilterPageState extends State<FilterPage> {
           padding: EdgeInsets.all(16),
           child: Text('This filter has no settings of its own.', style: TextStyle(color: inkSoft)),
         ),
-      for (final (i, p) in spec.params.indexed)
+      for (final (i, p) in spec.params.indexed) ...[
         ParamControl(
           spec: p,
           value: gene.values[i],
@@ -163,6 +187,19 @@ class _FilterPageState extends State<FilterPage> {
               (gene: k == gene.values[i] ? gene : gene.withValue(i, k.toDouble()), label: c, group: null),
           ]),
         ),
+        if (p.kind == ParamKind.palette)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+            child: Row(children: [
+              Expanded(child: PaletteBar(stops: gene.stops)),
+              const SizedBox(width: 4),
+              TextButton.icon(
+                  onPressed: () => _editPalette(i),
+                  icon: const Icon(Icons.palette_outlined),
+                  label: Text(gene.values[i] == customPalette ? 'Edit colors' : 'Customize')),
+            ]),
+          ),
+      ],
     ];
   }
 

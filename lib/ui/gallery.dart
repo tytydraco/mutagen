@@ -79,6 +79,7 @@ class Gallery<T> extends StatefulWidget {
 
 class _GalleryState<T> extends State<Gallery<T>> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   bool _searching = false;
   String? _group;
 
@@ -88,6 +89,7 @@ class _GalleryState<T> extends State<Gallery<T>> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -96,7 +98,10 @@ class _GalleryState<T> extends State<Gallery<T>> {
       _searching = !_searching;
       _search.clear();
     });
-    if (_searching) widget.onSearch?.call();
+    if (!_searching) return;
+    // Autofocus would leave the focus with whatever has it.
+    _searchFocus.requestFocus();
+    widget.onSearch?.call();
   }
 
   @override
@@ -188,7 +193,7 @@ class _GalleryState<T> extends State<Gallery<T>> {
         padding: const EdgeInsets.only(right: 12),
         child: TextField(
           controller: _search,
-          autofocus: true,
+          focusNode: _searchFocus,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'Search ${_all.toLowerCase()}',

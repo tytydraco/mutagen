@@ -11,7 +11,7 @@ filter then shows up in the list and in the tests.
     //@p Count | 1 9 3 | int
     //@p Style | 0 1 0 | choice: Soft, Hard
     //@p Zoom | 0.5 4 1 | number | 0.05 40    may be stretched to 0.05..40
-    //@p Colors | 0 9 0 | palette      use palette(id, 0..1)
+    //@p Colors | 0 9 0 | palette      use palette(id, 0..1), one setting at most
     #version 460 core
     #include "lib.glsl"
 
@@ -27,6 +27,8 @@ filter then shows up in the list and in the tests.
   the usual minimum and maximum. Give the furthest values that still do something
   and don't leave a blank picture. Without it, the usual range is final. Loops
   need a fixed length, so that no value can freeze the device.
+- Choosing a palette sets a choice to its option named `Palette`, and a setting
+  named `Colored` to 1 if it is 0, so that the palette shows.
 - For a blurred copy of the picture, add `//@blur <setting number> <scale>` and
   `#define BLUR` before the include, then read it with `blr(uv)`.
 - `//@passes 8` runs the shader on its own output; `uPass.x` is the pass number.

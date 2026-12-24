@@ -63,7 +63,7 @@ void main() {
         expect(q.min, inInclusiveRange(p.lowest, p.min), reason: p.name);
         expect(q.max, inInclusiveRange(p.max, p.highest), reason: p.name);
         expect(q.fromSlider(q.toSlider(p.def)), closeTo(p.def, 1e-6), reason: p.name);
-        if (p.kind == ParamKind.choice || p.kind == ParamKind.hue || p.wraps) expect(q, same(p));
+        if (p.isChoice || p.kind == ParamKind.hue || p.wraps) expect(q, same(p));
       }
       if (p.reach != null) wider++;
     }
@@ -72,6 +72,29 @@ void main() {
     final g = Gene(filterId: 'bloom').withValue(2, 20);
     expect(g.spec.params[2].max, lessThan(20));
     expect(Gene.fromJson(jsonDecode(jsonEncode(g.toJson())) as Map<String, dynamic>)!.values[2], 20);
+  });
+
+  test('custom colors are kept, saved and left alone by Randomize', () {
+    final g = Gene(filterId: 'gradient_map').withValue(0, 3);
+    expect(g.stops, paletteStops[3]);
+    final custom = g.withValue(0, customPalette.toDouble());
+    expect(custom.stops, paletteStops[3], reason: 'starts from the palette in use');
+    final mine = custom.copyWith(colors: const [(0.0, 0xFF112233), (0.3, 0xFF445566), (1.0, 0xFFFFFFFF)]);
+    final loaded = Gene.fromJson(jsonDecode(jsonEncode(mine.toJson())) as Map<String, dynamic>)!;
+    expect(loaded.stops, mine.stops);
+    // Trying a preset doesn't lose them.
+    expect(mine.withValue(0, 5).stops, paletteStops[5]);
+    expect(mine.withValue(0, 5).withValue(0, customPalette.toDouble()).stops, mine.stops);
+    final rng = Random(2);
+    for (var i = 0; i < 100; i++) {
+      expect(mine.randomized(rng).stops, mine.stops);
+      expect(g.randomized(rng).values.first, lessThan(customPalette));
+    }
+    for (final bad in [[], [[0, 1]], 'x', [[0, 1], 'no', [9, 2]]]) {
+      final b = Gene.fromJson({'f': 'gradient_map', 'v': [customPalette], 'k': bad})!;
+      expect(b.stops.length, greaterThanOrEqualTo(2));
+      expect(b.stops.last.$1, lessThanOrEqualTo(1));
+    }
   });
 
   test('sliders map to values and back', () {
