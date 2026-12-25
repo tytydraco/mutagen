@@ -72,30 +72,6 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  void _newPicture() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final (icon, title, act) in [
-            (Icons.photo_library_outlined, 'Open a picture', _openPhoto),
-            (Icons.crop_square, 'Start from an empty canvas', _newCanvas),
-          ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(title),
-              onTap: () {
-                Navigator.pop(context);
-                act();
-              },
-            ),
-          const SizedBox(height: 12),
-        ]),
-      ),
-    );
-  }
-
   Future<void> _newCanvas() async {
     final c = await _push<(int, int, int)>(const NewCanvasPage());
     if (c == null) return;
@@ -113,7 +89,7 @@ class _EditorPageState extends State<EditorPage> {
   /// A new filter goes in front, and changes all that is seen, as its preview
   /// showed.
   Genome _with(FilterSpec f) =>
-      _here.genome.add(Gene(filterId: f.id, seed: previewSeed, includesBehind: _here.genome.behind > 0));
+      _here.genome.add(newGene(f).copyWith(includesBehind: _here.genome.behind > 0));
 
   bool _hasRoom() {
     if (_here.genome.genes.length < maxFilters) return true;
@@ -257,7 +233,8 @@ class _EditorPageState extends State<EditorPage> {
   Widget _body(BuildContext context) {
     final bar = _here.isGroup ? _GroupBar(scope: _here, onAdjust: _adjustGroup) : _TopBar(
       session: s,
-      onNew: _newPicture,
+      onOpen: _openPhoto,
+      onNew: _newCanvas,
       onCanvas: _editCanvas,
       onSettings: () => _push<void>(SettingsPage(session: s)),
       onSave: _export,
@@ -328,18 +305,18 @@ class _EditorPageState extends State<EditorPage> {
   }
 }
 
-/// The picture's own actions on the left, history in the middle, saving on the
-/// right.
+/// The menu on the left, and history and saving on the right.
 class _TopBar extends StatelessWidget {
   const _TopBar(
       {required this.session,
+      required this.onOpen,
       required this.onNew,
       required this.onCanvas,
       required this.onSettings,
       required this.onSave});
 
   final Session session;
-  final VoidCallback onNew, onCanvas, onSettings, onSave;
+  final VoidCallback onOpen, onNew, onCanvas, onSettings, onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -349,10 +326,18 @@ class _TopBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
         child: Row(children: [
-          IconButton(
-              onPressed: onNew, icon: const Icon(Icons.add_photo_alternate_outlined), tooltip: 'New picture'),
-          IconButton(onPressed: onCanvas, icon: const Icon(Icons.crop), tooltip: 'Canvas size and crop'),
-          IconButton(onPressed: onSettings, icon: const Icon(Icons.settings_outlined), tooltip: 'Settings'),
+          PopupMenuButton<VoidCallback>(
+            icon: const Icon(Icons.menu),
+            tooltip: 'Menu',
+            onSelected: (act) => act(),
+            itemBuilder: (_) => [
+              menuItem(Icons.photo_library_outlined, 'Open a picture', onOpen),
+              menuItem(Icons.crop_square, 'New empty canvas', onNew),
+              const PopupMenuDivider(),
+              menuItem(Icons.crop, 'Canvas size and crop', onCanvas),
+              menuItem(Icons.settings_outlined, 'Settings', onSettings),
+            ],
+          ),
           const Spacer(),
           IconButton(
               onPressed: undo == null ? null : session.undo,
@@ -437,7 +422,7 @@ class _FilterStrip extends StatelessWidget {
               ? Padding(
                   padding: const EdgeInsets.only(left: 16),
                   child: Text(
-                      g.start == Start.empty
+                      g.start == Start.empty || (!scope.isGroup && scope.session.isClear)
                           ? 'Empty. Pick something from Generate to fill it.'
                           : 'No filters yet. Pick one to begin.',
                       style: const TextStyle(color: inkSoft)),
@@ -487,11 +472,12 @@ class _FilterStrip extends StatelessWidget {
         ),
         TextButton.icon(
             onPressed: onLayers, icon: const Icon(Icons.layers_outlined, size: 20), label: const Text('Layers')),
-        IconButton(
-            onPressed: scope.canFlatten ? onFlatten : null,
-            icon: const Icon(Icons.compress),
-            color: accent,
-            tooltip: scope.isGroup ? 'Flatten this group' : 'Flatten'),
+        if (scope.canFlatten)
+          IconButton(
+              onPressed: onFlatten,
+              icon: const Icon(Icons.compress),
+              color: accent,
+              tooltip: scope.isGroup ? 'Flatten this group' : 'Flatten'),
         const SizedBox(width: 4),
       ]),
     );

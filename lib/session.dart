@@ -121,6 +121,9 @@ class Session extends ChangeNotifier {
   double get aspect => work.width / work.height;
   ui.Image get photo => _photo!;
   CanvasSpec get canvas => current.canvas;
+
+  /// Whether the canvas is empty and see-through.
+  bool get isClear => current.picture.isBlank && canvas.background >>> 24 == 0;
   Genome get genome => current.genome;
 
   /// The size the picture is saved at.

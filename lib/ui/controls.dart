@@ -189,3 +189,15 @@ class ParamControl extends StatelessWidget {
     );
   }
 }
+
+/// A line of a menu whose values are what to do.
+PopupMenuItem<VoidCallback> menuItem(IconData icon, String text, VoidCallback act, {bool enabled = true}) =>
+    PopupMenuItem(
+      value: act,
+      enabled: enabled,
+      child: Row(children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]),
+    );

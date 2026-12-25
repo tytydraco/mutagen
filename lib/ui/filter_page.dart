@@ -84,7 +84,14 @@ class _FilterPageState extends State<FilterPage> {
       MaterialPageRoute<Gene>(builder: (context) {
         void use(Gene v) => Navigator.pop(context, v);
         return Scaffold(
-          appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
+          appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis), actions: [
+            ListenableBuilder(
+              listenable: session,
+              builder: (_, _) => ViewButton(
+                  view: session.choiceView, onView: (v) => session.change(() => session.choiceView = v)),
+            ),
+            const SizedBox(width: 4),
+          ]),
           body: SafeArea(
             child: ListenableBuilder(
               listenable: session,
@@ -93,7 +100,6 @@ class _FilterPageState extends State<FilterPage> {
                 genome: before,
                 items: items,
                 view: session.choiceView,
-                onView: (v) => session.change(() => session.choiceView = v),
                 isSelected: (v) => identical(v, now),
                 onPick: use,
                 actions: (v) => [
@@ -180,11 +186,6 @@ class _FilterPageState extends State<FilterPage> {
                 onPressed: () => _set(gene.copyWith(seed: _rng.nextInt(1000).toDouble())),
                 icon: const Icon(Icons.grain),
                 label: const Text('New pattern')),
-          if (spec.params.isNotEmpty)
-            TextButton.icon(
-                onPressed: () => _set(gene.copyWith(values: [for (final p in spec.params) p.def])),
-                icon: const Icon(Icons.restart_alt),
-                label: const Text('Reset')),
         ]),
       ),
       if (spec.params.isEmpty)
@@ -259,6 +260,9 @@ class _FilterPageState extends State<FilterPage> {
       if (!gene.isLayer && (_i > 0 || _g.behind > 0 || _scope.isGroup))
         _switch('Start from the original picture', gene.fromOriginal, (v) => _set(gene.copyWith(fromOriginal: v)),
             help: 'Then blend over the filters before it'),
+      if (gene.spec.isGenerator && _i >= _g.behind && !_scope.isLayer)
+        _switch('Fill see-through parts', gene.fills, (v) => _set(gene.copyWith(fills: v)),
+            help: 'Otherwise it keeps the shape of what is below'),
       if (_g.behind > 0 && _i >= _g.behind)
         _switch('Include the layers behind', gene.includesBehind, (v) => _set(gene.copyWith(includesBehind: v)),
             help: 'Otherwise it only changes the picture'),
@@ -343,18 +347,23 @@ class _FilterPageState extends State<FilterPage> {
         titleSpacing: 0,
         title: Text(_gene.title, overflow: TextOverflow.ellipsis),
         actions: [
-          if (!widget.isNew) ...[
-            IconButton(
-              onPressed: () => _set(_gene.copyWith(enabled: !_gene.enabled)),
-              icon: Icon(_gene.enabled ? Icons.visibility : Icons.visibility_off),
-              tooltip: _gene.enabled ? 'Hide' : 'Show',
+          if (!widget.isNew || _gene.spec.params.isNotEmpty)
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'More',
+              onSelected: (act) => act(),
+              itemBuilder: (_) => [
+                if (_gene.spec.params.isNotEmpty)
+                  menuItem(Icons.restart_alt, 'Reset settings',
+                      () => _set(_gene.copyWith(values: [for (final p in _gene.spec.params) p.def]))),
+                if (!widget.isNew) ...[
+                  _gene.enabled
+                      ? menuItem(Icons.visibility_off, 'Hide', () => _set(_gene.copyWith(enabled: false)))
+                      : menuItem(Icons.visibility, 'Show', () => _set(_gene.copyWith(enabled: true))),
+                  menuItem(Icons.delete_outline, 'Remove',
+                      () => Navigator.pop(context, widget.genome.removeAt(_i))),
+                ],
+              ],
             ),
-            IconButton(
-              onPressed: () => Navigator.pop(context, widget.genome.removeAt(_i)),
-              icon: const Icon(Icons.delete_outline),
-              tooltip: 'Remove',
-            ),
-          ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: FilledButton(onPressed: _done, child: Text(widget.isNew ? 'Add' : 'Done')),

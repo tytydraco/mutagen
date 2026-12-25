@@ -25,6 +25,25 @@ class PreviewItem<T> {
   final String _words;
 }
 
+/// Switches between the grid and the carousel.
+class ViewButton extends StatelessWidget {
+  const ViewButton({super.key, required this.view, required this.onView});
+
+  final GalleryView view;
+  final ValueChanged<GalleryView> onView;
+
+  @override
+  Widget build(BuildContext context) => view == GalleryView.grid
+      ? IconButton(
+          onPressed: () => onView(GalleryView.carousel),
+          icon: const Icon(Icons.view_carousel_outlined),
+          tooltip: 'Show as a carousel')
+      : IconButton(
+          onPressed: () => onView(GalleryView.grid),
+          icon: const Icon(Icons.grid_view),
+          tooltip: 'Show as a grid');
+}
+
 /// Previews to choose from, as a looping carousel or a scrolling grid, with
 /// a row to narrow them down when there are enough to need it. Every screen
 /// where something is picked by its looks uses this.
@@ -35,7 +54,6 @@ class Gallery<T> extends StatefulWidget {
     required this.genome,
     required this.items,
     required this.view,
-    required this.onView,
     required this.onPick,
     required this.actions,
     required this.onEnter,
@@ -45,6 +63,7 @@ class Gallery<T> extends StatefulWidget {
     this.primary,
     this.onSearch,
     this.firstGroup,
+    this.onView,
   });
 
   final Session session;
@@ -54,7 +73,9 @@ class Gallery<T> extends StatefulWidget {
   final List<PreviewItem<T>> items;
 
   final GalleryView view;
-  final ValueChanged<GalleryView> onView;
+
+  /// Adds a button to change the view. Leave it out where the page has its own.
+  final ValueChanged<GalleryView>? onView;
 
   /// Called for a tap in the grid.
   final ValueChanged<T> onPick;
@@ -87,8 +108,13 @@ class _GalleryState<T> extends State<Gallery<T>> {
   bool _searching = false;
   late String? _group = widget.firstGroup;
 
+  @override
+  void didUpdateWidget(Gallery<T> old) {
+    super.didUpdateWidget(old);
+    if (widget.firstGroup != null && old.firstGroup == null) _group = widget.firstGroup;
+  }
+
   late final _groups = {for (final i in widget.items) ?i.group};
-  String get _all => 'All ${widget.items.length} ${widget.noun}'.trimRight();
 
   @override
   void dispose() {
@@ -116,24 +142,9 @@ class _GalleryState<T> extends State<Gallery<T>> {
         if ((_searching || _group == null || item.group == _group) && words.every(item._words.contains)) item,
     ];
     return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-        child: SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<GalleryView>(
-            segments: [
-              const ButtonSegment(value: GalleryView.carousel, label: Text('Carousel')),
-              ButtonSegment(value: GalleryView.grid, label: Text(_all)),
-            ],
-            selected: {widget.view},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) => widget.onView(v.first),
-          ),
-        ),
-      ),
       if (_groups.length > 1)
         SizedBox(
-          height: 52,
+          height: 56,
           child: Row(children: [
             const SizedBox(width: 4),
             IconButton(
@@ -142,6 +153,8 @@ class _GalleryState<T> extends State<Gallery<T>> {
               tooltip: _searching ? 'Close search' : 'Search ${widget.noun}'.trimRight(),
             ),
             Expanded(child: _searching ? _field() : _chips()),
+            if (widget.onView case final set?) ViewButton(view: widget.view, onView: set),
+            const SizedBox(width: 4),
           ]),
         ),
       Expanded(
@@ -200,7 +213,7 @@ class _GalleryState<T> extends State<Gallery<T>> {
           focusNode: _searchFocus,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Search ${_all.toLowerCase()}',
+            hintText: 'Search all ${widget.items.length} ${widget.noun}'.trimRight(),
             isDense: true,
             filled: true,
             fillColor: raised,

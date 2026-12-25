@@ -164,7 +164,7 @@ class Renderer {
     final spec = g.spec, fx = await _program(_path(g));
     // What a generator draws is as see-through as its input. In a layer of its
     // own there is no input yet, and it fills the canvas.
-    var img = fills && spec.isGenerator
+    var img = (fills || g.fills) && spec.isGenerator
         ? _plain(input.width, input.height, const ui.Color(0xFFFFFFFF))
         : from.clone();
     for (var pass = 0; pass < spec.passes; pass++) {

@@ -10,6 +10,9 @@ import 'gallery.dart';
 /// look the way they did in the list.
 const previewSeed = 7.0;
 
+/// A filter as it is when added.
+Gene newGene(FilterSpec f) => Gene(filterId: f.id, seed: previewSeed, fills: f.isGenerator);
+
 /// Every filter, each shown on the picture or group being worked on.
 class FilterBrowser extends StatelessWidget {
   const FilterBrowser({
@@ -31,7 +34,7 @@ class FilterBrowser extends StatelessWidget {
 
   static List<PreviewItem<FilterSpec>> _itemsFrom(Start start) => [
     for (final f in allFilters)
-      PreviewItem(f, Genome([Gene(filterId: f.id, seed: previewSeed)], 0, start), f.name,
+      PreviewItem(f, Genome([newGene(f)], 0, start), f.name,
           group: f.category, extraWords: f.params.map((p) => '${p.name} ${p.choices.join(' ')}').join(' ')),
   ];
 
@@ -40,12 +43,13 @@ class FilterBrowser extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = scope.session, isLayer = scope.isLayer;
+    final isBlank = scope.genome.genes.isEmpty && (isLayer || (!scope.isGroup && session.isClear));
     return Gallery<FilterSpec>(
         session: session,
         genome: scope.alone(scope.genome),
         items: isLayer ? _onLayer : _onPicture,
-        // Nothing else shows on an empty layer.
-        firstGroup: isLayer && scope.genome.genes.isEmpty ? 'Generate' : null,
+        // Nothing else shows where there is nothing yet.
+        firstGroup: isBlank ? 'Generate' : null,
         noun: 'filters',
         view: session.view,
         onView: (v) => session.change(() => session.view = v),

@@ -45,6 +45,7 @@ class Gene {
     this.affects = AffectKind.all,
     this.fromOriginal = false,
     this.includesBehind = false,
+    this.fills = false,
     this.enabled = true,
     this.colors,
     this.group,
@@ -70,6 +71,7 @@ class Gene {
         maskInvert = false,
         affects = AffectKind.all,
         fromOriginal = false,
+        fills = false,
         enabled = true,
         colors = null,
         image = null;
@@ -149,6 +151,10 @@ class Gene {
   /// it, instead of leaving them to show through.
   final bool includesBehind;
 
+  /// Whether a generator covers the whole canvas, instead of keeping the shape
+  /// of what is below it.
+  final bool fills;
+
   FilterSpec get spec => _specOf(filterId)!;
 
   /// The colors of the palette in use, for filters that have one.
@@ -172,6 +178,7 @@ class Gene {
     AffectKind? affects,
     bool? fromOriginal,
     bool? includesBehind,
+    bool? fills,
     bool? enabled,
     List<ColorStop>? colors,
     Genome? group,
@@ -193,6 +200,7 @@ class Gene {
         affects: affects ?? this.affects,
         fromOriginal: fromOriginal ?? this.fromOriginal,
         includesBehind: includesBehind ?? this.includesBehind,
+        fills: fills ?? this.fills,
         enabled: enabled ?? this.enabled,
         colors: colors ?? this.colors,
         group: group ?? this.group,
@@ -249,6 +257,7 @@ class Gene {
         if (affects != AffectKind.all) 'a': affects.name,
         if (fromOriginal) 'src': true,
         if (includesBehind) 'all': true,
+        if (fills) 'fill': true,
         if (!enabled) 'off': true,
         if (colors case final c?) 'k': [for (final (at, color) in c) [at, color]],
         if (name != null) 'n': name,
@@ -294,6 +303,7 @@ class Gene {
       affects: AffectKind.values.asNameMap()[j['a']] ?? AffectKind.all,
       fromOriginal: j['src'] == true,
       includesBehind: j['all'] == true,
+      fills: j['fill'] == true,
       enabled: j['off'] != true,
       colors: _colorsFrom(j['k']),
       group: spec == _groupSpec
@@ -419,7 +429,12 @@ class Genome {
   }
 
   Genome ungroup(int i) {
-    final g = genes[i], inside = g.group!.genes;
+    final g = genes[i];
+    // Out of a layer of its own, a generator still covers the canvas.
+    final inside = [
+      for (final x in g.group!.genes)
+        g.group!.start == Start.empty && x.spec.isGenerator ? x.copyWith(fills: true) : x,
+    ];
     final out = inside.length == 1 && inside.single.isPlain
         ? [inside.single._lookingLike(g).copyWith(enabled: g.enabled && inside.single.enabled)]
         : [

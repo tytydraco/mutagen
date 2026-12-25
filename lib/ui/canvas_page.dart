@@ -240,7 +240,14 @@ class _CanvasPageState extends State<CanvasPage> {
         onChanged: (t) => _set(_spec.copyWith(angle: ((t * 90 - 45) * 2).round() / 2)),
         onReset: () => _set(_spec.copyWith(angle: 0)),
       ),
-      const SectionTitle('When the shapes differ'),
+      const SizedBox(height: 8),
+      ExpansionTile(
+        title: const Text('Fit, border and background'),
+        shape: const Border(),
+        initiallyExpanded:
+            _spec.fit != CanvasFit.cover || _spec.margin > 0 || widget.session.current.picture.isBlank,
+        children: [
+        const SectionTitle('When the shapes differ'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -266,6 +273,8 @@ class _CanvasPageState extends State<CanvasPage> {
         label: 'Background',
         color: _spec.background,
         onChanged: (c) => _set(_spec.copyWith(background: c), showResult: true),
+      ),
+        ],
       ),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 0),

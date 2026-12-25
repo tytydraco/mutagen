@@ -117,7 +117,7 @@ class _SizeFieldsState extends State<SizeFields> {
                 child: Text('$name, $w × $h'),
               ),
           ],
-          builder: (context, menu, _) => FilledButton.tonalIcon(
+          builder: (context, menu, _) => TextButton.icon(
             onPressed: () => menu.isOpen ? menu.close() : menu.open(),
             icon: const Icon(Icons.aspect_ratio, size: 20),
             label: const Text('Common sizes'),
@@ -153,9 +153,13 @@ class _NewCanvasPageState extends State<NewCanvasPage> {
                   child: Center(
                     child: AspectRatio(
                       aspectRatio: (_w / _h).clamp(0.1, 10),
-                      child: Container(
-                        decoration: BoxDecoration(
+                      child: CustomPaint(
+                        painter: const CheckerPainter(
+                            light: Color(0xFF2B2B2B), dark: Color(0xFF1F1F1F), square: 10),
+                        child: Container(
+                          decoration: BoxDecoration(
                             color: Color(_color), border: Border.all(color: const Color(0xFF6A6A6A))),
+                        ),
                       ),
                     ),
                   ),

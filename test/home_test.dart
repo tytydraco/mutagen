@@ -48,8 +48,6 @@ Future<void> close(WidgetTester tester) async {
 Finder strip(String name) => find.textContaining(RegExp('^\\d+  $name\$'));
 
 void main() {
-  final all = 'All ${allFilters.length} filters';
-
   testWidgets('try a filter, set it, add it, change it, move it and remove it', (tester) async {
     await open(tester);
     await tester.tap(find.byTooltip('Search filters'));
@@ -66,7 +64,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.widgetWithText(TextButton, 'Normal'));
     await settle(tester);
-    await tester.tap(find.text('All ${BlendKind.values.length}'));
+    await tester.tap(find.byTooltip('Show as a grid'));
     await settle(tester);
     await tester.tap(find.text('Multiply'));
     await settle(tester);
@@ -105,7 +103,9 @@ void main() {
 
     await tester.tap(strip('Swirl tiles'));
     await settle(tester);
-    await tester.tap(find.byTooltip('Remove'));
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester, 8);
+    await tester.tap(find.text('Remove'));
     await settle(tester);
     expect(s.genome.genes.single.filterId, other.id);
     await tester.tap(find.byTooltip('Undo: Remove Swirl tiles'));
@@ -118,7 +118,7 @@ void main() {
     await open(tester);
     final view = find.byType(ZoomView);
     final home = tester.getCenter(view);
-    double tabs() => tester.getTopLeft(find.text('Carousel')).dy;
+    double tabs() => tester.getTopLeft(find.byTooltip('Show as a carousel')).dy;
     final low = tabs();
 
     // Straight up and down, which the page would otherwise take as a scroll.
@@ -157,7 +157,7 @@ void main() {
   testWidgets('the list fills the screen, and the carousel loops', (tester) async {
     await open(tester);
     final first = find.text(allFilters.first.name);
-    double tabs() => tester.getTopLeft(find.text('Carousel')).dy;
+    double tabs() => tester.getTopLeft(find.byTooltip('Show as a carousel')).dy;
     expect(tabs(), greaterThan(300));
     await tester.drag(first, const Offset(0, -900));
     await settle(tester);
@@ -167,7 +167,7 @@ void main() {
     await settle(tester);
     expect(tabs(), greaterThan(300));
 
-    await tester.tap(find.text('Carousel'));
+    await tester.tap(find.byTooltip('Show as a carousel'));
     await settle(tester);
     final count = allFilters.length;
     expect(find.textContaining(', 1 of $count'), findsOneWidget);
@@ -187,7 +187,7 @@ void main() {
     await tester.tap(find.byTooltip('Undo: ${s.genome.genes.single.spec.name}'));
     await settle(tester);
     expect(s.genome.genes, isEmpty);
-    await tester.tap(find.text(all));
+    await tester.tap(find.byTooltip('Show as a grid'));
     await settle(tester, 5);
     await close(tester);
   });
@@ -251,7 +251,7 @@ void main() {
     expect(s.view, GalleryView.grid, reason: 'the filter list keeps its own view');
 
     // Typing a search in the carousel keeps the keyboard.
-    await tester.tap(find.text('Carousel'));
+    await tester.tap(find.byTooltip('Show as a carousel'));
     await settle(tester);
     await tester.tap(find.byTooltip('Search filters'));
     await settle(tester);
@@ -280,7 +280,9 @@ void main() {
     await toTheEnd();
     expect(gene().values[2], strength.max);
 
-    await tester.tap(find.byTooltip('Settings'));
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester, 8);
+    await tester.tap(find.text('Settings'));
     await settle(tester);
     await tester.tap(find.text('10×'));
     await settle(tester, 5);
@@ -401,7 +403,9 @@ void main() {
     await tester.tap(find.text('Duplicate'));
     await settle(tester, 5);
     expect(layers(), 'flat_color flat_color * cut_shape');
-    await tester.tap(find.byTooltip('Remove Flat color').first);
+    await tester.tap(find.byTooltip('More for Flat color').first);
+    await settle(tester, 8);
+    await tester.tap(find.text('Remove'));
     await settle(tester, 5);
     expect(layers(), 'flat_color * cut_shape');
 
@@ -493,6 +497,24 @@ void main() {
     await settle(tester);
     expect(find.byType(EditorPage, skipOffstage: false), findsOneWidget);
     expect(find.byType(LayersPage), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a clear canvas offers what can fill it, and it does', (tester) async {
+    await open(tester);
+    await tester.runAsync(() => s.openBlank(300, 400, 0x00FFFFFF));
+    await settle(tester);
+    expect(find.text('Aurora'), findsOneWidget);
+    await tester.tap(find.text('Aurora'));
+    await settle(tester);
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(s.genome.genes.single.fills, isTrue);
+    await tester.runAsync(() async {
+      final out = await s.renderer.render(s.genome, s.work);
+      expect((await out.toByteData())!.getUint8(3), 255);
+      out.dispose();
+    });
     await close(tester);
   });
 }

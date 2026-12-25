@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/genome.dart';
 import '../scope.dart';
+import 'controls.dart';
 import 'images.dart';
 import 'scope_view.dart';
 import 'theme.dart';
@@ -259,11 +260,6 @@ class _LayerList extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
-          onPressed: () => scope.apply(g.removeAt(i), 'Remove $name'),
-          icon: const Icon(Icons.delete_outline),
-          tooltip: 'Remove $name',
-        ),
         _menu(gene, i),
         _handle(row),
         const SizedBox(width: 4),
@@ -273,46 +269,40 @@ class _LayerList extends StatelessWidget {
 
   Widget _menu(Gene gene, int i) {
     final g = scope.genome, name = gene.title, isGroup = gene.group != null;
-    PopupMenuItem<VoidCallback> item(IconData icon, String text, VoidCallback act, {bool enabled = true}) =>
-        PopupMenuItem(
-          value: act,
-          enabled: enabled,
-          child: Row(children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 12),
-            Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ]),
-        );
     return PopupMenuButton<VoidCallback>(
       tooltip: 'More for $name',
       onSelected: (act) => act(),
       itemBuilder: (_) => [
-        if (isGroup) item(Icons.tune, 'Name, blend and area', () => onAdjust(i)),
-        item(Icons.create_new_folder_outlined, 'Put in a new group', () {
+        if (isGroup) menuItem(Icons.tune, 'Name, blend and area', () => onAdjust(i)),
+        menuItem(Icons.create_new_folder_outlined, 'Put in a new group', () {
           scope.apply(g.wrap(i), 'Group $name');
           onEdit(i);
         }),
         for (final (k, other) in g.genes.indexed)
           if (k != i && other.group != null)
-            item(Icons.drive_file_move_outlined, 'Move into ${other.title}',
+            menuItem(Icons.drive_file_move_outlined, 'Move into ${other.title}',
                 () => scope.apply(g.moveInto(i, k), 'Move $name into ${other.title}'),
                 enabled: other.group!.genes.length < maxFilters),
         if (scope.parent case (final up, final at)?)
-          item(Icons.drive_file_move_rtl_outlined, 'Move out of ${scope.group!.title}', () {
+          menuItem(Icons.drive_file_move_rtl_outlined, 'Move out of ${scope.group!.title}', () {
             final list = up.genome, group = list.genes[at];
             up.apply(
                 list.replace(at, group.copyWith(group: g.removeAt(i))).insertAfter(
-                    at, gene.copyWith(includesBehind: at >= list.behind && list.behind > 0)),
+                    at,
+                    gene.copyWith(
+                        includesBehind: at >= list.behind && list.behind > 0,
+                        fills: gene.fills || (scope.isLayer && gene.spec.isGenerator))),
                 'Move $name out');
           }, enabled: scope.parent!.$1.genome.genes.length < maxFilters),
         if (isGroup) ...[
-          item(Icons.folder_off_outlined, 'Ungroup', () => scope.apply(g.ungroup(i), 'Ungroup $name'),
+          menuItem(Icons.folder_off_outlined, 'Ungroup', () => scope.apply(g.ungroup(i), 'Ungroup $name'),
               enabled: g.canUngroup(i)),
-          item(Icons.compress, 'Flatten this group', () => onFlatten(gene.id),
+          menuItem(Icons.compress, 'Flatten this group', () => onFlatten(gene.id),
               enabled: LayerScope(scope.session, gene.id).canFlatten),
         ],
-        item(Icons.copy_outlined, 'Duplicate', () => scope.apply(g.duplicate(i), 'Duplicate $name'),
+        menuItem(Icons.copy_outlined, 'Duplicate', () => scope.apply(g.duplicate(i), 'Duplicate $name'),
             enabled: _hasRoom),
+        menuItem(Icons.delete_outline, 'Remove', () => scope.apply(g.removeAt(i), 'Remove $name')),
       ],
     );
   }
