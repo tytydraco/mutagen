@@ -11,7 +11,7 @@ import 'theme.dart';
 
 /// Something to choose by its looks: [genome] drawn over the gallery's picture.
 class PreviewItem<T> {
-  PreviewItem(this.value, this.genome, this.label, {this.group, String extraWords = ''})
+  PreviewItem(this.value, this.genome, this.label, {this.group, this.icon, String extraWords = ''})
       : _words = '$label ${group ?? ''} $extraWords'.toLowerCase();
 
   final T value;
@@ -20,6 +20,9 @@ class PreviewItem<T> {
   final Genome genome;
   final String label;
   final String? group;
+
+  /// Shown instead when there is nothing to draw until it has been picked.
+  final IconData? icon;
 
   // What a search looks through.
   final String _words;
@@ -312,8 +315,14 @@ class _Grid<T> extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: selected ? Border.all(color: accent, width: 3) : null,
               ),
-              child: GenomeImage(
-                  renderer: renderer, genome: item.genome, base: pictures.base, original: pictures.original, queued: true),
+              child: item.icon != null
+                  ? Icon(item.icon, size: 40, color: accent)
+                  : GenomeImage(
+                      renderer: renderer,
+                      genome: item.genome,
+                      base: pictures.base,
+                      original: pictures.original,
+                      queued: true),
             ),
           ),
           SizedBox(

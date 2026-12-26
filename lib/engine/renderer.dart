@@ -17,6 +17,9 @@ class Renderer {
   final Map<String, Future<ui.FragmentProgram>> _programs = {};
   late ui.FragmentProgram _blender, _smallBlur;
   double _flip = 0;
+
+  /// How wide the finished picture is, whatever size it is drawn at now.
+  int? canvasWidth;
   Future<void>? _ready;
 
   Future<ui.FragmentProgram> _program(String path) =>
@@ -160,11 +163,11 @@ class Renderer {
   Future<ui.Image> _top(Gene g, ui.Image input, _Job job, bool fills) async {
     final from = g.fromOriginal ? job.original : input;
     if (g.group case final group?) return _paint(group, from, job, fills: fills);
-    if (g.image case final layer?) return _cover(job.pictures[layer]!, input.width, input.height);
+    if (g.image case final layer?) return _place(g, job.pictures[layer]!, input.width, input.height);
     final spec = g.spec, fx = await _program(_path(g));
     // What a generator draws is as see-through as its input. In a layer of its
     // own there is no input yet, and it fills the canvas.
-    var img = (fills || g.fills) && spec.isGenerator
+    var img = (fills || g.fills || spec.isLayer) && spec.isGenerator
         ? _plain(input.width, input.height, const ui.Color(0xFFFFFFFF))
         : from.clone();
     for (var pass = 0; pass < spec.passes; pass++) {
@@ -262,17 +265,30 @@ class Renderer {
     return _toImage(rec, src.width, src.height);
   }
 
-  /// Fills [w] by [h] with the middle of [src]. They only differ in shape once
-  /// the canvas has changed since the layer was flattened.
-  static ui.Image _cover(ui.Image src, int w, int h) {
-    final k = math.max(w / src.width, h / src.height);
+  /// Draws [src], which is [g]'s picture, where [g] puts it on [w] by [h].
+  ui.Image _place(Gene g, ui.Image src, int w, int h) {
+    final [fit, size, x, y, turn, mirror, ...] = g.values;
+    final c = g.crop, whole = ui.Size(g.image!.width.toDouble(), g.image!.height.toDouble());
+    final part = ui.Size(math.max(1, whole.width * c.width), math.max(1, whole.height * c.height));
+    final kx = w / part.width, ky = h / part.height;
+    final (sx, sy) = switch (fit.round()) {
+      0 => (math.min(kx, ky), math.min(kx, ky)),
+      1 => (math.max(kx, ky), math.max(kx, ky)),
+      2 => (kx, ky),
+      _ => (w / (canvasWidth ?? w), w / (canvasWidth ?? w)),
+    };
+    final flips = mirror.round();
     final rec = ui.PictureRecorder();
-    ui.Canvas(rec).drawImageRect(
-      src,
-      ui.Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()),
-      ui.Rect.fromCenter(center: ui.Offset(w / 2, h / 2), width: src.width * k, height: src.height * k),
-      ui.Paint()..filterQuality = ui.FilterQuality.medium,
-    );
+    ui.Canvas(rec)
+      ..translate(x * w, y * h)
+      ..rotate(turn * math.pi / 180)
+      ..scale(flips == 1 || flips == 3 ? -size : size, flips >= 2 ? -size : size)
+      ..drawImageRect(
+        src,
+        ui.Rect.fromLTRB(c.left * src.width, c.top * src.height, c.right * src.width, c.bottom * src.height),
+        ui.Rect.fromCenter(center: ui.Offset.zero, width: part.width * sx, height: part.height * sy),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
     return _toImage(rec, w, h);
   }
 

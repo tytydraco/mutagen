@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// A layer that is only a picture, kept as a PNG file.
+/// A picture used as a layer, kept as the file it came in.
 class LayerImage {
   LayerImage(this.file, {String? id})
       : id = id ?? '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_made++}';
@@ -17,9 +17,15 @@ class LayerImage {
   static const _previewSize = 2048;
   Future<ui.Image>? _preview;
 
+  /// More than any canvas has use for.
+  static const _mostSize = 8192;
+
+  /// The size of the whole picture, once it has been opened.
+  int width = 0, height = 0;
+
   /// The picture with enough pixels to be drawn [size] long. The caller owns it.
   Future<ui.Image> open(int size) async =>
-      size > _previewSize ? _decode(null) : (await (_preview ??= _decode(_previewSize))).clone();
+      size > _previewSize ? _decode(_mostSize) : (await (_preview ??= _decode(_previewSize))).clone();
 
   /// Frees the memory until the picture is needed again.
   void rest() {
@@ -27,10 +33,12 @@ class LayerImage {
     _preview = null;
   }
 
-  Future<ui.Image> _decode(int? longest) async {
+  Future<ui.Image> _decode(int longest) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(file);
     final codec = await ui.instantiateImageCodecWithSize(buffer, getTargetSize: (w, h) {
-      final k = longest == null ? 1.0 : math.min(1.0, longest / math.max(w, h));
+      width = w;
+      height = h;
+      final k = math.min(1.0, longest / math.max(w, h));
       return ui.TargetImageSize(width: math.max(1, (w * k).round()), height: math.max(1, (h * k).round()));
     });
     final frame = await codec.getNextFrame();

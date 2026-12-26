@@ -6,10 +6,12 @@ import '../engine/blend.dart';
 import '../engine/filter.dart';
 import '../engine/filters.g.dart';
 import '../engine/genome.dart';
+import '../engine/layer_image.dart';
 import '../scope.dart';
 import '../session.dart';
 import 'controls.dart';
 import 'gallery.dart';
+import 'image_crop_page.dart';
 import 'palette_page.dart';
 import 'scope_view.dart';
 import 'theme.dart';
@@ -169,6 +171,15 @@ class _FilterPageState extends State<FilterPage> {
         onChanged: set,
       );
 
+  Future<void> _crop(Gene gene, LayerImage image) async {
+    final crop = await Navigator.push(
+      context,
+      MaterialPageRoute<Rect>(
+          builder: (_) => ImageCropPage(image: image, crop: gene.crop, canvasAspect: _session.aspect)),
+    );
+    if (crop != null && mounted) _set(gene.withCrop(crop));
+  }
+
   List<Widget> _settings() {
     final gene = _gene, spec = gene.spec;
     if (gene.group case final group?) return _group(gene, group);
@@ -176,7 +187,10 @@ class _FilterPageState extends State<FilterPage> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Wrap(children: [
-          if (spec.params.isNotEmpty)
+          if (gene.image case final image?)
+            TextButton.icon(
+                onPressed: () => _crop(gene, image), icon: const Icon(Icons.crop), label: const Text('Crop')),
+          if (gene.image == null && spec.params.isNotEmpty)
             TextButton.icon(
                 onPressed: () => _set(gene.randomized(_rng)),
                 icon: const Icon(Icons.casino_outlined),
@@ -189,12 +203,12 @@ class _FilterPageState extends State<FilterPage> {
         ]),
       ),
       if (spec.params.isEmpty)
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(gene.image == null ? 'This filter has no settings of its own.' : 'A picture made by flattening.',
-              style: const TextStyle(color: inkSoft)),
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('This filter has no settings of its own.', style: TextStyle(color: inkSoft)),
         ),
-      for (final (i, p) in spec.params.indexed) ...[
+      // An image's last settings are its crop, which has its own screen.
+      for (final (i, p) in spec.params.indexed.take(gene.image == null ? spec.params.length : imageCrop)) ...[
         ParamControl(
           spec: p,
           value: gene.values[i],
@@ -260,7 +274,7 @@ class _FilterPageState extends State<FilterPage> {
       if (!gene.isLayer && (_i > 0 || _g.behind > 0 || _scope.isGroup))
         _switch('Start from the original picture', gene.fromOriginal, (v) => _set(gene.copyWith(fromOriginal: v)),
             help: 'Then blend over the filters before it'),
-      if (gene.spec.isGenerator && _i >= _g.behind && !_scope.isLayer)
+      if (gene.spec.isGenerator && !gene.isLayer && _i >= _g.behind && !_scope.isLayer)
         _switch('Fill see-through parts', gene.fills, (v) => _set(gene.copyWith(fills: v)),
             help: 'Otherwise it keeps the shape of what is below'),
       if (_g.behind > 0 && _i >= _g.behind)

@@ -165,6 +165,31 @@ void main() {
     expect(await corner(Genome([green])), [0, 255, 0, 255]);
   });
 
+  test('shapes leave the picture around them, and move, turn and hollow out', () async {
+    Future<List<int>> at(Gene g, int x, int y) async {
+      final img = await renderer.render(Genome([g]), base);
+      final d = (await img.toByteData())!;
+      img.dispose();
+      return [for (var i = 0; i < 4; i++) d.getUint8((y * 180 + x) * 4 + i)];
+    }
+
+    final was = (await base.toByteData())!;
+    for (final f in allFilters.where((f) => f.isLayer)) {
+      final g = Gene(filterId: f.id).withValue(0, 0x00FF00);
+      expect(await at(g, 2, 2), [for (var i = 0; i < 4; i++) closeTo(was.getUint8((2 * 180 + 2) * 4 + i), 2)],
+          reason: f.id);
+      if (!{'shape_ring', 'shape_moon'}.contains(f.id)) {
+        expect(await at(g, 90, 120), [0, 255, 0, 255], reason: f.id);
+        expect(await at(g.withValue(3, 1.2), 90, 120), isNot([0, 255, 0, 255]), reason: f.id);
+      }
+    }
+    final bar = Gene(filterId: 'shape_rectangle', values: [0x00FF00, 0.8, 0.1, 0.5, 0.5, 0, 0, 0, 0]);
+    expect(await at(bar, 40, 120), [0, 255, 0, 255]);
+    expect(await at(bar.withValue(5, 90), 40, 120), isNot([0, 255, 0, 255]));
+    expect(await at(bar.withValue(5, 90), 90, 70), [0, 255, 0, 255]);
+    expect(await at(bar.withValue(6, 0.05), 90, 120), isNot([0, 255, 0, 255]));
+  });
+
   test('a filter can start from the original picture', () async {
     final r = await check('_original_source', Genome([
       Gene(filterId: 'gen_solid'),

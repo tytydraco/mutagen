@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/canvas.dart';
 import '../engine/filter.dart';
 import '../engine/genome.dart';
+import '../engine/layer_image.dart';
 import '../platform/platform.dart' as platform;
 import '../scope.dart';
 import '../session.dart';
@@ -99,15 +100,41 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _add(FilterSpec f) {
+    if (f == imageSpec) return _addImage();
     if (_hasRoom()) _here.apply(_with(f), f.name);
   }
 
-  Future<void> _tryOut(FilterSpec f) async {
+  /// Brings in a picture as a layer, and opens its settings to place it.
+  void _addImage() async {
     if (!_hasRoom()) return;
-    final g = _with(f);
+    final LayerImage image;
+    try {
+      final bytes = await platform.pickImage();
+      if (bytes == null) return;
+      image = LayerImage(bytes);
+      (await image.open(1)).dispose();
+    } catch (e) {
+      debugPrint('$e');
+      if (mounted) _say("That file isn't a picture this device can open.");
+      return;
+    }
+    if (!mounted || !_here.exists) return;
+    // All of it shows at first, whatever its shape.
+    final gene = Gene(filterId: imageSpec.id, image: image, includesBehind: _here.genome.behind > 0).withValue(0, 0);
+    await _place(_here.genome.add(gene), imageSpec.name);
+  }
+
+  Future<void> _tryOut(FilterSpec f) async {
+    if (f == imageSpec) return _addImage();
+    if (!_hasRoom()) return;
+    await _place(_with(f), f.name);
+  }
+
+  /// Sets up the last filter of [g] before adding it.
+  Future<void> _place(Genome g, String label) async {
     final result = await _push<Genome>(
         FilterPage(scope: _here, genome: g, index: g.genes.length - 1, isNew: true));
-    if (result != null) _here.apply(result, f.name);
+    if (result != null) _here.apply(result, label);
   }
 
   Future<void> _edit(int i) async {
@@ -129,7 +156,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _layers() => _push<void>(LayersPage(
-      scope: _here, onEdit: _edit, onAdjust: (i) => _adjust(_here, i), onFlatten: _flatten));
+      scope: _here, onEdit: _edit, onAdjust: (i) => _adjust(_here, i), onImage: _addImage, onFlatten: _flatten));
 
   /// Flattens the group with this id, or the whole picture.
   Future<void> _flatten(int? id) async {
@@ -248,7 +275,8 @@ class _EditorPageState extends State<EditorPage> {
       scope: _here,
       onPick: _tryOut,
       onAdd: _add,
-      onFullScreen: (f) => showFullScreen(context, s, _here.shown(_with(f))),
+      onFullScreen: (f) =>
+          f == imageSpec ? _addImage() : showFullScreen(context, s, _here.shown(_with(f))),
       primary: scrolls ? true : null,
       onSearch: () => _scrollTo((p) => p.maxScrollExtent),
     );

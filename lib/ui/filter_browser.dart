@@ -32,10 +32,19 @@ class FilterBrowser extends StatelessWidget {
   final bool? primary;
   final VoidCallback? onSearch;
 
+  /// An image to bring in is the first thing to generate.
+  static final _all = [
+    ...allFilters.where((f) => !f.isGenerator),
+    imageSpec,
+    ...allFilters.where((f) => f.isGenerator),
+  ];
+
   static List<PreviewItem<FilterSpec>> _itemsFrom(Start start) => [
-    for (final f in allFilters)
-      PreviewItem(f, Genome([newGene(f)], 0, start), f.name,
-          group: f.category, extraWords: f.params.map((p) => '${p.name} ${p.choices.join(' ')}').join(' ')),
+    for (final f in _all)
+      PreviewItem(f, f == imageSpec ? Genome() : Genome([newGene(f)], 0, start), f.name,
+          group: f.category,
+          icon: f == imageSpec ? Icons.add_photo_alternate_outlined : null,
+          extraWords: f.params.map((p) => '${p.name} ${p.choices.join(' ')}').join(' ')),
   ];
 
   static final _onPicture = _itemsFrom(Start.below), _onLayer = _itemsFrom(Start.layer);
@@ -55,10 +64,17 @@ class FilterBrowser extends StatelessWidget {
         onView: (v) => session.change(() => session.view = v),
         onPick: onPick,
         actions: (f) => [
+          if (f == imageSpec)
+            FilledButton.icon(
+                onPressed: () => onPick(f),
+                icon: const Icon(Icons.photo_library_outlined, size: 20),
+                label: const Text('Choose an image'))
+          else ...[
           FilledButton.tonalIcon(
               onPressed: () => onPick(f), icon: const Icon(Icons.tune, size: 20), label: const Text('Adjust')),
           FilledButton.icon(
               onPressed: () => onAdd(f), icon: const Icon(Icons.add, size: 20), label: const Text('Add')),
+          ],
         ],
         onEnter: onAdd,
         onFullScreen: onFullScreen,

@@ -65,7 +65,7 @@ class ParamSpec {
 
 class FilterSpec {
   const FilterSpec(this.id, this.name, this.category, this.params,
-      {this.blurParam, this.blurScale = 1, this.passes = 1, this.seeded = false});
+      {this.blurParam, this.blurScale = 1, this.passes = 1, this.seeded = false, this.isLayer = false});
 
   final String id, name, category;
   final List<ParamSpec> params;
@@ -79,6 +79,9 @@ class FilterSpec {
 
   /// Whether the random seed changes what this filter draws.
   final bool seeded;
+
+  /// Whether it is laid over what is below it, which shows through around it.
+  final bool isLayer;
 
   bool get isGenerator => category == 'Generate';
 }

@@ -269,6 +269,7 @@ class Session extends ChangeNotifier {
       old?.dispose();
     }
     final image = _source = canvas.draw(photo);
+    renderer.canvasWidth = canvas.width;
     _work = Renderer.fit(image, quality.size);
     _thumb = Renderer.fit(image, _thumbSize);
   }
@@ -313,7 +314,7 @@ class Session extends ChangeNotifier {
     final way = genome.wayTo(id);
     if (way == null) return;
     final (list, i) = way.last;
-    final layer = Gene(filterId: 'image', image: LayerImage(file));
+    final layer = Gene(filterId: 'image', image: LayerImage(file), name: 'Flattened layer');
     apply(genome.withGroup(id, Genome([layer], 0, Start.empty)), 'Flatten ${list.genes[i].title}');
   }
 

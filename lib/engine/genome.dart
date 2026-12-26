@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 
@@ -18,11 +19,28 @@ const maskScaleSpec = ParamSpec('Scale', 0.5, 20, 4, ParamKind.number, reach: (0
 
 /// Stand in for a filter in the two other kinds of [Gene].
 const _groupSpec = FilterSpec('group', 'Group', 'Group', []);
-const _imageSpec = FilterSpec('image', 'Flattened layer', 'Picture', []);
+
+/// A picture as a layer, and how it is placed. The last four settings are the
+/// part of it to use, as [Gene.crop].
+const imageSpec = FilterSpec('image', 'Image', 'Generate', [
+  ParamSpec('Fit', 0, 3, 1, ParamKind.choice, choices: ['Fit inside', 'Fill and crop', 'Stretch', 'Actual pixels']),
+  ParamSpec('Size', 0.05, 4, 1, ParamKind.log, reach: (0.01, 20)),
+  ParamSpec('Center X', -0.25, 1.25, 0.5, ParamKind.number),
+  ParamSpec('Center Y', -0.25, 1.25, 0.5, ParamKind.number),
+  ParamSpec('Rotation', 0, 360, 0, ParamKind.deg),
+  ParamSpec('Mirror', 0, 3, 0, ParamKind.choice, choices: ['None', 'Left to right', 'Top to bottom', 'Both']),
+  ParamSpec('Crop left', 0, 1, 0, ParamKind.number),
+  ParamSpec('Crop top', 0, 1, 0, ParamKind.number),
+  ParamSpec('Crop right', 0, 1, 1, ParamKind.number),
+  ParamSpec('Crop bottom', 0, 1, 1, ParamKind.number),
+], isLayer: true);
+
+/// Which of the settings of an [imageSpec] come first of the crop.
+const imageCrop = 6;
 
 FilterSpec? _specOf(Object? id) => switch (id) {
       'group' => _groupSpec,
-      'image' => _imageSpec,
+      'image' => imageSpec,
       _ => filterById[id],
     };
 
@@ -90,7 +108,7 @@ class Gene {
 
   /// Whether it is laid over what is below it like a sheet of its own, instead
   /// of changing it.
-  bool get isLayer => image != null || (group != null && group!.start != Start.below);
+  bool get isLayer => spec.isLayer || (group != null && group!.start != Start.below);
 
   /// Whether it shows something even with nothing below it.
   bool get _draws => isLayer || spec.isGenerator || fromOriginal || (group?.active.any((g) => g._draws) ?? false);
@@ -157,6 +175,11 @@ class Gene {
 
   FilterSpec get spec => _specOf(filterId)!;
 
+  /// The part of the [image] to use, in fractions of it.
+  Rect get crop => Rect.fromLTRB(values[imageCrop], values[imageCrop + 1], values[imageCrop + 2], values[imageCrop + 3]);
+  Gene withCrop(Rect r) =>
+      copyWith(values: [...values.take(imageCrop), r.left, r.top, r.right, r.bottom]);
+
   /// The colors of the palette in use, for filters that have one.
   List<ColorStop> get stops {
     final i = spec.params.indexWhere((p) => p.kind == ParamKind.palette);
@@ -182,6 +205,7 @@ class Gene {
     bool? enabled,
     List<ColorStop>? colors,
     Genome? group,
+    LayerImage? image,
     String? name,
     int? id,
   }) =>
@@ -204,7 +228,7 @@ class Gene {
         enabled: enabled ?? this.enabled,
         colors: colors ?? this.colors,
         group: group ?? this.group,
-        image: image,
+        image: image ?? this.image,
         name: name ?? this.name,
         id: id ?? this.id,
       );
@@ -279,8 +303,8 @@ class Gene {
   /// position; missing ones get their default, and none goes past its furthest limit.
   static Gene? fromJson(Map<String, dynamic> j, [Map<String, LayerImage> images = const {}]) {
     final spec = _specOf(j['f']);
-    final image = spec == _imageSpec ? images[j['file']] : null;
-    if (spec == null || (spec == _imageSpec && image == null)) return null;
+    final image = spec == imageSpec ? images[j['file']] : null;
+    if (spec == null || (spec == imageSpec && image == null)) return null;
     final id = (j['id'] as num?)?.toInt();
     if (id != null) _nextId = math.max(_nextId, id + 1);
     final v = (j['v'] as List? ?? const []).cast<num>();

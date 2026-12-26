@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutagen/engine/blend.dart';
 import 'package:mutagen/engine/genome.dart';
+import 'package:mutagen/engine/layer_image.dart';
 import 'package:mutagen/scope.dart';
 import 'package:mutagen/session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -130,6 +131,40 @@ void main() {
     s = Session();
     await s.start();
     expect(s.genome.genes, isEmpty);
+    s.dispose();
+  });
+
+  test('an image layer fits, fills, stretches, crops, turns and is saved', () async {
+    // 80 by 40 in four colors, on a clear square canvas.
+    final file = (await corners().toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    await s.openBlank(100, 100, 0x00000000);
+    // A pattern fills it, unless it is to keep the shape of what is there.
+    expect((await pixel(Genome([flat(0).copyWith(fills: true)]))).last, 255);
+    expect((await pixel(Genome([flat(0)]))).last, 0);
+    final image = Gene(filterId: 'image', image: LayerImage(file));
+    Future<List<int>> at(Gene g, int x, int y) => pixel(Genome([g]), x, y);
+    final fit = image.withValue(0, 0), fill = image.withValue(0, 1);
+    expect((await at(fit, 10, 10)).last, 0, reason: 'clear above it');
+    expect(await at(fit, 10, 40), near([255, 0, 0, 255]));
+    expect(await at(fill, 10, 10), near([255, 0, 0, 255]));
+    expect(await at(image.withValue(0, 2), 90, 90), near([255, 255, 255, 255]));
+    // 80 pixels of 100, however large it is drawn.
+    final actual = image.withValue(0, 3);
+    expect([(await at(actual, 8, 50)).last, (await at(actual, 12, 45)).last], [0, 255]);
+    expect((await at(fit.withValue(1, 0.5), 10, 48)).last, 0);
+    expect(await at(fit.withValue(2, 1), 60, 40), near([255, 0, 0, 255]));
+    expect(await at(fit.withValue(4, 180), 90, 60), near([255, 0, 0, 255]));
+    expect(await at(fit.withValue(5, 1), 90, 40), near([255, 0, 0, 255]));
+    // Only the green corner.
+    final green = image.withCrop(const ui.Rect.fromLTRB(0.5, 0, 1, 0.5));
+    expect(await at(green, 5, 50), near([0, 255, 0, 255]));
+
+    s.apply(Genome([green]), 'Image');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    s.dispose();
+    s = Session();
+    await s.start();
+    expect(await pixel(s.genome, 5, 50), near([0, 255, 0, 255]));
     s.dispose();
   });
 }

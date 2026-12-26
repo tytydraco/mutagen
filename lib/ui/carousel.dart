@@ -196,7 +196,9 @@ class _CarouselState<T> extends State<Carousel<T>> {
                 aspectRatio: widget.session.aspect,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Stack(fit: StackFit.expand, children: [
+                  child: item.icon != null
+                      ? ColoredBox(color: raised, child: Icon(item.icon, size: 72, color: accent))
+                      : Stack(fit: StackFit.expand, children: [
                     draw(widget.small, queued: true),
                     if (isNow && _resting && widget.sharp != null) draw(widget.sharp!, queued: false),
                     if (isNow && _before) HeldImage((widget.sharp ?? widget.small).base, fit: BoxFit.contain),

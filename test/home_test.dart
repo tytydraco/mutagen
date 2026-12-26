@@ -169,7 +169,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Show as a carousel'));
     await settle(tester);
-    final count = allFilters.length;
+    final count = allFilters.length + 1; // and the image
     expect(find.textContaining(', 1 of $count'), findsOneWidget);
     await tester.drag(find.byType(PageView), const Offset(200, 0));
     await settle(tester);
@@ -472,11 +472,11 @@ void main() {
 
     // Groups go in groups, and layers come out.
     await tap(find.text('Layers'));
-    await tap(find.text('New group'));
+    await tap(find.text('Add layer'));
     await tap(find.text('Empty group'));
     expect(layers(), '* (flat_color ${allFilters.first.id} ()) invert');
     expect(find.text('Group in picture › Sky'), findsOneWidget);
-    expect(find.text('Aurora'), findsOneWidget, reason: 'shows what can fill it');
+    expect(find.text('Circle'), findsOneWidget, reason: 'shows what can fill it');
     await tap(find.byType(BackButton).last);
     await tap(find.byTooltip('More for Flat color'));
     await tap(find.text('Move into Group 2'));
@@ -504,15 +504,17 @@ void main() {
     await open(tester);
     await tester.runAsync(() => s.openBlank(300, 400, 0x00FFFFFF));
     await settle(tester);
-    expect(find.text('Aurora'), findsOneWidget);
-    await tester.tap(find.text('Aurora'));
+    expect(find.text('Circle'), findsOneWidget);
+    await tester.tap(find.text('Circle'));
     await settle(tester);
     await tester.tap(find.text('Add'));
     await settle(tester);
     expect(s.genome.genes.single.fills, isTrue);
     await tester.runAsync(() async {
       final out = await s.renderer.render(s.genome, s.work);
-      expect((await out.toByteData())!.getUint8(3), 255);
+      final pixels = (await out.toByteData())!;
+      int alpha(int x, int y) => pixels.getUint8((y * out.width + x) * 4 + 3);
+      expect([alpha(0, 0), alpha(150, 200)], [0, 255]);
       out.dispose();
     });
     await close(tester);

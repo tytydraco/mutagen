@@ -12,9 +12,12 @@ import 'theme.dart';
 /// undone.
 class LayersPage extends StatelessWidget {
   const LayersPage(
-      {super.key, required this.scope, required this.onEdit, required this.onAdjust, required this.onFlatten});
+      {super.key, required this.scope, required this.onEdit, required this.onAdjust, required this.onImage, required this.onFlatten});
 
   final LayerScope scope;
+
+  /// Brings in an image as a layer.
+  final VoidCallback onImage;
 
   /// Opens a filter's settings, or what is in a group.
   final ValueChanged<int> onEdit;
@@ -33,7 +36,7 @@ class LayersPage extends StatelessWidget {
           final picture = ScopePicture(scope: scope, genome: scope.genome);
           final list = ColoredBox(
               color: panel,
-              child: _LayerList(scope: scope, onEdit: onEdit, onAdjust: onAdjust, onFlatten: onFlatten));
+              child: _LayerList(scope: scope, onEdit: onEdit, onAdjust: onAdjust, onImage: onImage, onFlatten: onFlatten));
           return Scaffold(
             appBar: AppBar(
               titleSpacing: 0,
@@ -74,10 +77,15 @@ class LayersPage extends StatelessWidget {
 
 class _LayerList extends StatelessWidget {
   const _LayerList(
-      {required this.scope, required this.onEdit, required this.onAdjust, required this.onFlatten});
+      {required this.scope,
+      required this.onEdit,
+      required this.onAdjust,
+      required this.onImage,
+      required this.onFlatten});
 
   final LayerScope scope;
   final ValueChanged<int> onEdit, onAdjust;
+  final VoidCallback onImage;
   final ValueChanged<int?> onFlatten;
 
   // A thumbnail is drawn again only for another object, so keep one for each.
@@ -98,6 +106,15 @@ class _LayerList extends StatelessWidget {
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: const Icon(Icons.add_photo_alternate_outlined),
+              title: const Text('Image'),
+              subtitle: const Text('Bring in a picture, then place, resize or crop it.', style: TextStyle(color: inkSoft)),
+              onTap: () {
+                Navigator.pop(context);
+                onImage();
+              },
+            ),
             for (final (start, icon, title, help) in [
               (Start.empty, Icons.layers_outlined, 'Empty group',
                   'A layer of its own. Fill it from Generate, then add filters that change nothing else.'),
@@ -149,8 +166,8 @@ class _LayerList extends StatelessWidget {
           ),
           TextButton.icon(
               onPressed: _hasRoom ? () => _new(context) : null,
-              icon: const Icon(Icons.create_new_folder_outlined, size: 20),
-              label: const Text('New group')),
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Add layer')),
         ]),
       ),
       itemCount: layers.length,

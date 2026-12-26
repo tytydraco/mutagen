@@ -32,6 +32,9 @@ filter then shows up in the list and in the tests.
   named `Colored` to 1 if it is 0, so that the palette shows.
 - For a blurred copy of the picture, add `//@blur <setting number> <scale>` and
   `#define BLUR` before the include, then read it with `blr(uv)`.
+- `//@layer` lays the result over what is below, instead of replacing it, and
+  gives an opaque white `src`. Use it for something with see-through parts, as
+  the shapes in `shape.glsl` do.
 - `//@passes 8` runs the shader on its own output; `uPass.x` is the pass number.
 - Don't rename a file or reorder settings: saved pictures refer to both. New
   settings go at the end.

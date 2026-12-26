@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.6.0+12
+version: 2.7.0+13
 
 environment:
   sdk: ^3.14.4
@@ -257,6 +257,17 @@ flutter:
     - shaders/fx/scales.frag
     - shaders/fx/scratches.frag
     - shaders/fx/self_displace.frag
+    - shaders/fx/shape_arrow.frag
+    - shaders/fx/shape_circle.frag
+    - shaders/fx/shape_cross.frag
+    - shaders/fx/shape_heart.frag
+    - shaders/fx/shape_line.frag
+    - shaders/fx/shape_moon.frag
+    - shaders/fx/shape_polygon.frag
+    - shaders/fx/shape_rectangle.frag
+    - shaders/fx/shape_ring.frag
+    - shaders/fx/shape_star.frag
+    - shaders/fx/shape_triangle.frag
     - shaders/fx/shape_window.frag
     - shaders/fx/sharpen.frag
     - shaders/fx/shatter.frag
