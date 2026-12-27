@@ -123,7 +123,7 @@ class _CarouselState<T> extends State<Carousel<T>> {
                     key: ValueKey(controller),
                     controller: controller,
                     pageSnapping: false,
-                    physics: _FlingPhysics(fraction),
+                    physics: FlingPhysics(fraction),
                     onPageChanged: _arrived,
                     itemBuilder: (context, i) => _tile(controller, i),
                   ),
@@ -214,13 +214,16 @@ class _CarouselState<T> extends State<Carousel<T>> {
 }
 
 /// Glides past several pages on a hard swipe, and always stops on one.
-class _FlingPhysics extends ScrollPhysics {
-  const _FlingPhysics(this.fraction, {super.parent});
+class FlingPhysics extends ScrollPhysics {
+  const FlingPhysics(this.fraction, {this.drag = 0.08, super.parent});
 
   final double fraction;
 
+  /// How much of the speed is left after a second. Less stops sooner.
+  final double drag;
+
   @override
-  _FlingPhysics applyTo(ScrollPhysics? ancestor) => _FlingPhysics(fraction, parent: buildParent(ancestor));
+  FlingPhysics applyTo(ScrollPhysics? ancestor) => FlingPhysics(fraction, drag: drag, parent: buildParent(ancestor));
 
   @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
@@ -230,7 +233,7 @@ class _FlingPhysics extends ScrollPhysics {
     final here = position.pixels / extent;
     var page = here.roundToDouble();
     if (velocity.abs() > tolerance.velocity) {
-      final glide = (FrictionSimulation(0.08, position.pixels, velocity).finalX / extent).roundToDouble();
+      final glide = (FrictionSimulation(drag, position.pixels, velocity).finalX / extent).roundToDouble();
       // Even a small flick moves on by one.
       page = velocity > 0 ? math.max(glide, here.ceilToDouble()) : math.min(glide, here.floorToDouble());
     }

@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/filter.dart';
+import 'carousel.dart';
 import 'color_field.dart';
 import 'theme.dart';
 
@@ -87,9 +89,10 @@ class LabeledSlider extends StatelessWidget {
   }
 }
 
-/// Steps through a list with arrows, or opens the whole list with [onBrowse].
-/// The arrows make it quick to try every blend mode in turn.
-class OptionPicker extends StatelessWidget {
+/// Goes through a list that loops around, by swiping the button or with the
+/// arrows, or opens the whole list with a tap. It makes it quick to try every
+/// blend mode in turn.
+class OptionPicker extends StatefulWidget {
   const OptionPicker({
     super.key,
     required this.label,
@@ -106,22 +109,94 @@ class OptionPicker extends StatelessWidget {
   final VoidCallback onBrowse;
 
   @override
+  State<OptionPicker> createState() => _OptionPickerState();
+}
+
+class _OptionPickerState extends State<OptionPicker> {
+  // Nobody swipes this far back, so the list seems to have no start.
+  static const _laps = 1000;
+
+  int get _count => widget.options.length;
+
+  /// The page of the option in use.
+  late int _page = _count * _laps + widget.index.clamp(0, _count - 1);
+  late final _controller = PageController(initialPage: _page);
+
+  /// How many arrow presses are still gliding. What they pass isn't chosen.
+  int _gliding = 0;
+
+  @override
+  void didUpdateWidget(OptionPicker old) {
+    super.didUpdateWidget(old);
+    final index = widget.index.clamp(0, _count - 1);
+    if (old.options.length == _count && _page % _count == index) return;
+    // Chosen elsewhere, such as in the whole list.
+    _page = _count * _laps + index;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller.hasClients) _controller.jumpToPage(_page);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _arrived(int page) {
+    if (_gliding > 0 || page == _page) return;
+    _page = page;
+    widget.onChanged(page % _count);
+  }
+
+  Future<void> _step(int by) async {
+    _page += by;
+    widget.onChanged(_page % _count);
+    _gliding++;
+    await _controller.animateToPage(_page,
+        duration: const Duration(milliseconds: 200), curve: Curves.easeOutCubic);
+    _gliding--;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    void step(int d) => onChanged((index + d) % options.length);
+    final name = widget.label.toLowerCase();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       child: Row(children: [
-        Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+        Expanded(child: Text(widget.label, style: const TextStyle(fontSize: 14))),
         IconButton(
-            onPressed: () => step(-1), icon: const Icon(Icons.chevron_left), tooltip: 'Previous ${label.toLowerCase()}'),
-        TextButton(
-          style: TextButton.styleFrom(
-              backgroundColor: const Color(0xFF3C3C3C), foregroundColor: ink, minimumSize: const Size(140, 40)),
-          onPressed: onBrowse,
-          child: Text(options[index.clamp(0, options.length - 1)]),
+            onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left), tooltip: 'Previous $name'),
+        Container(
+          width: 156,
+          height: 44,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: const Color(0xFF3C3C3C), borderRadius: BorderRadius.circular(22)),
+          child: NotificationListener<ScrollEndNotification>(
+            // A finger can stop a glide halfway and take it back.
+            onNotification: (_) {
+              if (_controller.page case final at?) _arrived(at.round());
+              return true;
+            },
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
+              child: PageView.builder(
+                controller: _controller,
+                pageSnapping: false,
+                physics: const FlingPhysics(1, drag: 0.01),
+                onPageChanged: _arrived,
+                itemBuilder: (context, page) => TextButton(
+                  style: TextButton.styleFrom(
+                      foregroundColor: ink, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  onPressed: widget.onBrowse,
+                  child: Text(widget.options[page % _count], maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+          ),
         ),
-        IconButton(
-            onPressed: () => step(1), icon: const Icon(Icons.chevron_right), tooltip: 'Next ${label.toLowerCase()}'),
+        IconButton(onPressed: () => _step(1), icon: const Icon(Icons.chevron_right), tooltip: 'Next $name'),
       ]),
     );
   }

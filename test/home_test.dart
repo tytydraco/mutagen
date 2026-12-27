@@ -7,6 +7,7 @@ import 'package:mutagen/engine/filter.dart';
 import 'package:mutagen/engine/filters.g.dart';
 import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/session.dart';
+import 'package:mutagen/ui/carousel.dart';
 import 'package:mutagen/ui/color_picker.dart';
 import 'package:mutagen/ui/editor_page.dart';
 import 'package:mutagen/ui/filter_page.dart';
@@ -44,6 +45,9 @@ Future<void> close(WidgetTester tester) async {
   s.dispose();
   await settle(tester, 3);
 }
+
+/// The gallery's, not one behind a button on the page below.
+final _carousel = find.descendant(of: find.byWidgetPredicate((w) => w is Carousel), matching: find.byType(PageView));
 
 Finder strip(String name) => find.textContaining(RegExp('^\\d+  $name\$'));
 
@@ -171,13 +175,13 @@ void main() {
     await settle(tester);
     final count = allFilters.length + 1; // and the image
     expect(find.textContaining(', 1 of $count'), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(200, 0));
+    await tester.drag(_carousel, const Offset(200, 0));
     await settle(tester);
     expect(find.textContaining(', $count of $count'), findsOneWidget, reason: 'before the first is the last');
     // A hard swipe passes several, and still stops on one.
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 4000);
+    await tester.fling(_carousel, const Offset(-300, 0), 4000);
     await settle(tester, 60);
-    final page = tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+    final page = tester.widget<PageView>(_carousel).controller!.page!;
     expect(page, closeTo(page.roundToDouble(), 0.01));
     expect(max(1, page.round() % count), inInclusiveRange(2, 60));
 
@@ -204,7 +208,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, now));
       await settle(tester);
       expect(find.textContaining('1 of $count, in use'), findsOneWidget);
-      await tester.drag(find.byType(PageView), const Offset(200, 0));
+      await tester.drag(_carousel, const Offset(200, 0));
       await settle(tester);
       expect(find.textContaining('$count of $count'), findsOneWidget);
       await tester.tap(find.text('Use this'));
@@ -226,7 +230,7 @@ void main() {
     await settle(tester);
     final n = MaskKind.values.length;
     expect(find.text('$n of $n, in use'), findsOneWidget);
-    await tester.tapAt(tester.getCenter(find.byType(PageView)));
+    await tester.tapAt(tester.getCenter(_carousel));
     await settle(tester);
     expect(find.byTooltip('Close'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
@@ -258,6 +262,44 @@ void main() {
     await tester.enterText(find.byType(TextField), 's');
     await settle(tester);
     expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('blend modes go by with a swipe or the arrows', (tester) async {
+    await open(tester);
+    s.apply(Genome([Gene(filterId: 'invert')]), 'One');
+    await settle(tester, 5);
+    await tester.tap(strip('Invert'));
+    await settle(tester);
+    await tester.tap(find.text('Blend'));
+    await settle(tester, 5);
+    Finder at(int i) => find.widgetWithText(TextButton, blendsByGroup[i % blendsByGroup.length].label);
+    expect(at(0), findsOneWidget);
+    await tester.drag(at(0), const Offset(-100, 0));
+    await settle(tester);
+    expect(at(1), findsOneWidget);
+    // Swiping back past the first loops around to the last.
+    for (final i in [1, 0]) {
+      await tester.drag(at(i), const Offset(100, 0));
+      await settle(tester);
+    }
+    expect(at(-1), findsOneWidget);
+    // Arrows can be tapped faster than it moves.
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byTooltip('Next blend mode'));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await settle(tester);
+    expect(at(3), findsOneWidget);
+    // A hard swipe passes several.
+    await tester.fling(at(3), const Offset(-60, 0), 2500);
+    await settle(tester, 60);
+    expect(at(3), findsNothing);
+    expect(at(4), findsNothing);
+    final now = tester.widget<Text>(find.descendant(of: find.byType(PageView).first, matching: find.byType(Text))).data;
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(s.genome.genes.single.blend.label, now);
     await close(tester);
   });
 
@@ -317,7 +359,7 @@ void main() {
     // Choosing Custom among the presets opens the editor.
     await tester.tap(find.widgetWithText(TextButton, 'Ember'));
     await settle(tester);
-    await tester.drag(find.byType(PageView), const Offset(200, 0));
+    await tester.drag(_carousel, const Offset(200, 0));
     await settle(tester);
     expect(find.text('Custom'), findsOneWidget);
     await tester.tap(find.text('Use this'));
