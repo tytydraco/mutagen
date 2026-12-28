@@ -651,6 +651,12 @@ const allFilters = <FilterSpec>[
     ParamSpec('Center X', 0.0, 1.0, 0.5, ParamKind.number),
     ParamSpec('Center Y', 0.0, 1.0, 0.5, ParamKind.number),
   ], seeded: true),
+  FilterSpec('shift', 'Shift', 'Distort', [
+    ParamSpec('Amount', 0.0, 0.3, 0.03, ParamKind.number, reach: (0.0, 4.0)),
+    ParamSpec('Direction', 0.0, 1.0, 0.0, ParamKind.choice, choices: ['Sideways', 'Up and down']),
+    ParamSpec('Row size', 0.0005, 0.05, 0.001, ParamKind.log, reach: (0.0002, 0.5)),
+    ParamSpec('Edges', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Smear', 'Wrap', 'Mirror']),
+  ], seeded: true),
   FilterSpec('shear_slices', 'Shifted strips', 'Distort', [
     ParamSpec('Strips', 2.0, 80.0, 14.0, ParamKind.whole, reach: (2.0, 800.0)),
     ParamSpec('Shift', 0.0, 0.8, 0.15, ParamKind.number, reach: (0.0, 8.0)),
@@ -719,6 +725,15 @@ const allFilters = <FilterSpec>[
     ParamSpec('Phase', 0.0, 360.0, 0.0, ParamKind.deg),
     ParamSpec('Shape', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Sine', 'Triangle', 'Square']),
   ]),
+  FilterSpec('wind', 'Wind', 'Distort', [
+    ParamSpec('Style', 0.0, 1.0, 0.0, ParamKind.choice, choices: ['Wind', 'Blast']),
+    ParamSpec('Strength', 0.01, 0.6, 0.25, ParamKind.log, reach: (0.002, 4.0)),
+    ParamSpec('Direction', 0.0, 360.0, 0.0, ParamKind.deg),
+    ParamSpec('Threshold', 0.0, 0.5, 0.06, ParamKind.number),
+    ParamSpec('Edge affected', 0.0, 2.0, 1.0, ParamKind.choice, choices: ['Both', 'Leading', 'Trailing']),
+    ParamSpec('Streak width', 0.0005, 0.03, 0.0015, ParamKind.log, reach: (0.0002, 0.3)),
+    ParamSpec('Variation', 0.0, 1.0, 1.0, ParamKind.number),
+  ], seeded: true),
   FilterSpec('zoom_echo', 'Zoom echo', 'Distort', [
     ParamSpec('Copies', 2.0, 14.0, 6.0, ParamKind.whole),
     ParamSpec('Scale step', 0.5, 0.97, 0.8, ParamKind.number, reach: (0.05, 9.7)),
