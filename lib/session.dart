@@ -115,7 +115,9 @@ class Session extends ChangeNotifier {
 
   bool get isReady => _work != null;
 
-  /// The picture before any filters, at two sizes.
+  /// The picture before any filters, as big as the canvas and at two smaller
+  /// sizes.
+  ui.Image get full => _source!;
   ui.Image get work => _work!;
   ui.Image get thumb => _thumb!;
   double get aspect => work.width / work.height;
@@ -402,13 +404,18 @@ class Session extends ChangeNotifier {
 
   /// The finished picture as a PNG or JPEG file.
   Future<Uint8List> export(void Function(double) onProgress) async {
-    final spec = exportCanvas;
+    final spec = genome.needsFullSize ? canvas : exportCanvas;
     final base = spec.width == canvas.width ? _source!.clone() : spec.draw(photo);
-    final ui.Image result;
+    ui.Image result;
     try {
       result = await renderer.renderForExport(genome, base, onProgress);
     } finally {
       base.dispose();
+    }
+    if (exportCanvas.width != result.width) {
+      final drawn = result;
+      result = Renderer.resize(drawn, exportCanvas.width, exportCanvas.height);
+      drawn.dispose();
     }
     if (!saveAsJpeg) {
       final data = await result.toByteData(format: ui.ImageByteFormat.png);

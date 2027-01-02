@@ -380,6 +380,9 @@ class Genome {
   /// Everything that takes drawing, inside groups too.
   Iterable<Gene> get deepActive => active.expand((g) => [g, ...?g.group?.deepActive]);
 
+  /// Whether only a picture of the full size shows exactly what gets saved.
+  bool get needsFullSize => deepActive.any((g) => g.spec.onProcessor);
+
   /// Every flattened layer, inside groups and hidden ones too.
   Iterable<LayerImage> get images => genes.expand((g) => [?g.image, ...?g.group?.images]);
 

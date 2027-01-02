@@ -36,5 +36,8 @@ filter then shows up in the list and in the tests.
   gives an opaque white `src`. Use it for something with see-through parts, as
   the shapes in `shape.glsl` do.
 - `//@passes 8` runs the shader on its own output; `uPass.x` is the pass number.
+- `//@processor` means that `_top` in `renderer.dart` hands the work to Dart code,
+  as it does for `neon.dart`. That is slow, so only use it for what a shader can't
+  do.
 - Don't rename a file or reorder settings: saved pictures refer to both. New
   settings go at the end.

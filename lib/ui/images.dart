@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
@@ -49,6 +50,7 @@ class GenomeImage extends StatefulWidget {
     required this.genome,
     required this.base,
     this.original,
+    this.full,
     this.fit = BoxFit.cover,
     this.queued = false,
   });
@@ -59,6 +61,9 @@ class GenomeImage extends StatefulWidget {
 
   /// The untouched picture, when [base] already has filters on it.
   final ui.Image? original;
+
+  /// A bigger [base] to show the same on once the changes stop for a moment.
+  final ui.Image? full;
   final BoxFit fit;
 
   /// Wait in line with other thumbnails, one per frame.
@@ -72,7 +77,8 @@ class _GenomeImageState extends State<GenomeImage> {
   static Future<void> _line = Future.value();
 
   ui.Image? _image;
-  bool _busy = false, _stale = false, _failed = false;
+  bool _busy = false, _stale = false, _failed = false, _settling = false;
+  Timer? _pause;
 
   @override
   void initState() {
@@ -87,6 +93,7 @@ class _GenomeImageState extends State<GenomeImage> {
   }
 
   Future<void> _refresh() async {
+    _pause?.cancel();
     if (_busy) {
       _stale = true;
       return;
@@ -120,10 +127,43 @@ class _GenomeImageState extends State<GenomeImage> {
       }
     } while (_stale);
     _busy = false;
+    _settleSoon();
+  }
+
+  void _settleSoon() {
+    if (mounted && widget.full != null) _pause = Timer(const Duration(milliseconds: 300), _settle);
+  }
+
+  Future<void> _settle() async {
+    // One at a time. The next starts when this one is done.
+    if (_settling) return;
+    final w = widget, full = w.full;
+    if (full == null) return;
+    _settling = true;
+    ui.Image? img;
+    try {
+      img = await w.renderer.render(w.genome, full);
+    } catch (e) {
+      // The smaller one stays.
+      debugPrint('$e');
+    }
+    _settling = false;
+    final isNewest = mounted && !_busy && identical(w.genome, widget.genome) && identical(w.base, widget.base);
+    if (isNewest) {
+      if (img == null) return;
+      setState(() {
+        _image?.dispose();
+        _image = img;
+      });
+    } else {
+      img?.dispose();
+      if (mounted && !_busy && !(_pause?.isActive ?? false)) _settleSoon();
+    }
   }
 
   @override
   void dispose() {
+    _pause?.cancel();
     _image?.dispose();
     super.dispose();
   }

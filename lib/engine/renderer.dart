@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'filter.dart';
 import 'genome.dart';
 import 'layer_image.dart';
+import 'neon.dart';
 
 /// What stays the same all through one render.
 typedef _Job = ({
@@ -164,7 +167,9 @@ class Renderer {
     final from = g.fromOriginal ? job.original : input;
     if (g.group case final group?) return _paint(group, from, job, fills: fills);
     if (g.image case final layer?) return _place(g, job.pictures[layer]!, input.width, input.height);
-    final spec = g.spec, fx = await _program(_path(g));
+    final spec = g.spec;
+    if (spec.onProcessor) return _neon(g, from);
+    final fx = await _program(_path(g));
     // What a generator draws is as see-through as its input. In a layer of its
     // own there is no input yet, and it fills the canvas.
     var img = (fills || g.fills || spec.isLayer) && spec.isGenerator
@@ -181,6 +186,35 @@ class Renderer {
       img = next;
     }
     return img;
+  }
+
+  Future<ui.Image> _neon(Gene g, ui.Image input) async {
+    final (w, h) = (input.width, input.height);
+    final data = await input.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    final [radius, intensity] = g.values;
+    final pixels = await neon((
+      pixels: Uint8List.sublistView(data!),
+      width: w,
+      height: h,
+      radius: radius,
+      intensity: intensity,
+      scale: w / (canvasWidth ?? w),
+    ));
+    // Images are made from colors that are multiplied by their alpha.
+    for (var i = 3; i < pixels.length; i += 4) {
+      final a = pixels[i];
+      if (a == 255) continue;
+      for (var c = i - 3; c < i; c++) {
+        pixels[c] = (pixels[c] * a / 255).round();
+      }
+    }
+    final made = Completer<ui.Image>();
+    ui.decodeImageFromPixels(pixels, w, h, ui.PixelFormat.rgba8888, made.complete);
+    final image = await made.future;
+    // Drawn like every other step, or it could come out upside down.
+    final out = resize(image, w, h);
+    image.dispose();
+    return out;
   }
 
   /// Lays [top] over [input] the way [g] says. Disposes [top] unless that is

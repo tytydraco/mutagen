@@ -65,7 +65,7 @@ class ParamSpec {
 
 class FilterSpec {
   const FilterSpec(this.id, this.name, this.category, this.params,
-      {this.blurParam, this.blurScale = 1, this.passes = 1, this.seeded = false, this.isLayer = false});
+      {this.blurParam, this.blurScale = 1, this.passes = 1, this.seeded = false, this.isLayer = false, this.onProcessor = false});
 
   final String id, name, category;
   final List<ParamSpec> params;
@@ -82,6 +82,10 @@ class FilterSpec {
 
   /// Whether it is laid over what is below it, which shows through around it.
   final bool isLayer;
+
+  /// Whether the processor does the work and not the shader. What it makes of a
+  /// smaller picture is alike, but not the same.
+  final bool onProcessor;
 
   bool get isGenerator => category == 'Generate';
 }

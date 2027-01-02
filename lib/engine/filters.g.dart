@@ -912,6 +912,10 @@ const allFilters = <FilterSpec>[
     ParamSpec('Hue shift', 0.0, 360.0, 0.0, ParamKind.deg),
     ParamSpec('Background', 0.0, 1.0, 0.15, ParamKind.number),
   ], blurParam: 1, blurScale: 1),
+  FilterSpec('neon_streaks', 'Neon streaks', 'Stylize', [
+    ParamSpec('Radius', 1.0, 1500.0, 400.0, ParamKind.log, reach: (0.1, 6000.0)),
+    ParamSpec('Intensity', 0.01, 100.0, 1.0, ParamKind.log, reach: (0.001, 1000.0)),
+  ], onProcessor: true),
   FilterSpec('circle_mosaic', 'Nested circles', 'Stylize', [
     ParamSpec('Size', 0.02, 0.3, 0.08, ParamKind.log, reach: (0.015, 3.0)),
     ParamSpec('Rings', 1.0, 5.0, 3.0, ParamKind.whole, reach: (1.0, 50.0)),

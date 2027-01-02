@@ -55,7 +55,7 @@ void main() {
   for (final f in files) {
     final id = f.uri.pathSegments.last.replaceAll('.frag', '');
     Never fail(String why) => throw FormatException('$id: $why');
-    var name = '', cat = '', blur = '', passes = '', layer = '';
+    var name = '', cat = '', blur = '', passes = '', layer = '', processor = '';
     final params = <String>[];
     for (final line in f.readAsLinesSync().where((l) => l.startsWith('//@'))) {
       if (line.startsWith('//@p ')) {
@@ -91,6 +91,8 @@ void main() {
         blur = ', blurParam: ${p[0]}, blurScale: ${p[1]}';
       } else if (line == '//@layer') {
         layer = ', isLayer: true';
+      } else if (line == '//@processor') {
+        processor = ', onProcessor: true';
       } else if (line.startsWith('//@passes ')) {
         passes = ', passes: ${line.substring(10).trim()}';
       } else {
@@ -106,7 +108,7 @@ void main() {
       isLayer: layer.isNotEmpty,
       name: name,
       code: '  FilterSpec(${q(id)}, ${q(name)}, ${q(cat)}, [\n'
-          '${params.map((p) => '    $p,\n').join()}  ]$blur$passes$seeded$layer),\n',
+          '${params.map((p) => '    $p,\n').join()}  ]$blur$passes$seeded$layer$processor),\n',
     ));
   }
   // Shapes come before the patterns.
