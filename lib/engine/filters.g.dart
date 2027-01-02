@@ -770,6 +770,12 @@ const allFilters = <FilterSpec>[
     ParamSpec('Paper hue', 0.0, 1.0, 0.08, ParamKind.hue),
     ParamSpec('Paper tint', 0.0, 1.0, 0.15, ParamKind.number),
   ], seeded: true),
+  FilterSpec('chaotic_edges', 'Chaotic edges', 'Stylize', [
+    ParamSpec('Method', 0.0, 5.0, 0.0, ParamKind.choice, choices: ['Sobel', 'Prewitt', 'Gradient', 'Roberts', 'Differential', 'Laplace']),
+    ParamSpec('Amount', 1.0, 10.0, 2.0, ParamKind.number, reach: (0.05, 200.0)),
+    ParamSpec('Line width', 0.0002, 0.01, 0.001, ParamKind.log, reach: (0.0001, 0.3)),
+    ParamSpec('Overflow', 0.0, 2.0, 0.0, ParamKind.choice, choices: ['Clip', 'Wrap', 'Mirror']),
+  ]),
   FilterSpec('comic', 'Comic book', 'Stylize', [
     ParamSpec('Dot size', 0.006, 0.05, 0.014, ParamKind.log, reach: (0.0006, 0.5)),
     ParamSpec('Outline', 0.0, 8.0, 4.0, ParamKind.number, reach: (0.0, 80.0)),
