@@ -25,6 +25,11 @@ class Renderer {
   int? canvasWidth;
   Future<void>? _ready;
 
+  /// The last results of [_neon], newest first. Changing what comes after it, or
+  /// showing it in many blend modes, would otherwise repeat all of its work.
+  final List<({NeonJob job, ui.Image result})> _neons = [];
+  static const _maxNeons = 3, _maxNeonSize = 4500000;
+
   Future<ui.FragmentProgram> _program(String path) =>
       _programs[path] ??= ui.FragmentProgram.fromAsset(path);
 
@@ -192,14 +197,18 @@ class Renderer {
     final (w, h) = (input.width, input.height);
     final data = await input.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     final [radius, intensity] = g.values;
-    final pixels = await neon((
+    final job = (
       pixels: Uint8List.sublistView(data!),
       width: w,
       height: h,
       radius: radius,
       intensity: intensity,
       scale: w / (canvasWidth ?? w),
-    ));
+    );
+    for (final known in _neons) {
+      if (_isSame(known.job, job)) return known.result.clone();
+    }
+    final pixels = await neon(job);
     // Images are made from colors that are multiplied by their alpha.
     for (var i = 3; i < pixels.length; i += 4) {
       final a = pixels[i];
@@ -214,7 +223,21 @@ class Renderer {
     // Drawn like every other step, or it could come out upside down.
     final out = resize(image, w, h);
     image.dispose();
+    if (w * h <= _maxNeonSize) {
+      _neons.insert(0, (job: job, result: out.clone()));
+      if (_neons.length > _maxNeons) _neons.removeLast().result.dispose();
+    }
     return out;
+  }
+
+  static bool _isSame(NeonJob a, NeonJob b) {
+    if (a.width != b.width || a.height != b.height || a.scale != b.scale) return false;
+    if (a.radius != b.radius || a.intensity != b.intensity) return false;
+    final x = Uint32List.sublistView(a.pixels), y = Uint32List.sublistView(b.pixels);
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
   }
 
   /// Lays [top] over [input] the way [g] says. Disposes [top] unless that is

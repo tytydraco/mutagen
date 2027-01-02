@@ -408,6 +408,17 @@ class Genome {
   /// Whether only a picture of the full size shows exactly what gets saved.
   bool get needsFullSize => deepActive.any((g) => g.spec.onProcessor);
 
+  /// Whether everything up to the last slow filter is as in [other], so that what
+  /// it made there is still good.
+  bool hasSlowPartOf(Genome other) {
+    final last = genes.lastIndexWhere((g) => g.enabled && Genome([g]).needsFullSize);
+    if (other.genes.length <= last || other.behind != behind || other.start != start) return false;
+    for (var i = 0; i <= last; i++) {
+      if (!identical(genes[i], other.genes[i])) return false;
+    }
+    return true;
+  }
+
   /// Every flattened layer, inside groups and hidden ones too.
   Iterable<LayerImage> get images => genes.expand((g) => [?g.image, ...?g.group?.images]);
 

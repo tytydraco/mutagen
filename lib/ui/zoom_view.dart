@@ -167,6 +167,7 @@ class _PictureViewState extends State<PictureView> {
               renderer: s.renderer,
               genome: widget.genome,
               base: s.work,
+              draft: widget.genome.needsFullSize ? s.thumb : null,
               full: widget.genome.needsFullSize && s.full.width != s.work.width ? s.full : null,
               fit: BoxFit.contain,
             ),

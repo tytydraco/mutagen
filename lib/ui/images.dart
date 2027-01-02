@@ -50,6 +50,7 @@ class GenomeImage extends StatefulWidget {
     required this.genome,
     required this.base,
     this.original,
+    this.draft,
     this.full,
     this.fit = BoxFit.cover,
     this.queued = false,
@@ -61,6 +62,9 @@ class GenomeImage extends StatefulWidget {
 
   /// The untouched picture, when [base] already has filters on it.
   final ui.Image? original;
+
+  /// A smaller [base], for changes that would take too long on that one.
+  final ui.Image? draft;
 
   /// A bigger [base] to show the same on once the changes stop for a moment.
   final ui.Image? full;
@@ -77,6 +81,9 @@ class _GenomeImageState extends State<GenomeImage> {
   static Future<void> _line = Future.value();
 
   ui.Image? _image;
+
+  /// What [_image] shows.
+  Genome? _shown;
   bool _busy = false, _stale = false, _failed = false, _settling = false;
   Timer? _pause;
 
@@ -111,7 +118,9 @@ class _GenomeImageState extends State<GenomeImage> {
       _stale = false;
       if (!mounted) break;
       try {
-        final img = await widget.renderer.render(widget.genome, widget.base, original: widget.original);
+        final genome = widget.genome, shown = _shown, draft = widget.draft;
+        final base = draft != null && (shown == null || !genome.hasSlowPartOf(shown)) ? draft : widget.base;
+        final img = await widget.renderer.render(genome, base, original: widget.original);
         if (!mounted) {
           img.dispose();
           break;
@@ -119,6 +128,7 @@ class _GenomeImageState extends State<GenomeImage> {
         setState(() {
           _image?.dispose();
           _image = img;
+          _shown = genome;
           _failed = false;
         });
       } catch (e) {
@@ -131,13 +141,14 @@ class _GenomeImageState extends State<GenomeImage> {
   }
 
   void _settleSoon() {
-    if (mounted && widget.full != null) _pause = Timer(const Duration(milliseconds: 300), _settle);
+    if (mounted && (widget.full ?? widget.draft) != null) _pause = Timer(const Duration(milliseconds: 200), _settle);
   }
 
   Future<void> _settle() async {
     // One at a time. The next starts when this one is done.
     if (_settling) return;
-    final w = widget, full = w.full;
+    // Without a bigger one, a draft still has to make way for the real thing.
+    final w = widget, full = w.full ?? (w.draft == null ? null : w.base);
     if (full == null) return;
     _settling = true;
     ui.Image? img;

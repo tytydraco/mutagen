@@ -1,7 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mutagen/engine/genome.dart';
 import 'package:mutagen/engine/neon.dart';
+import 'package:mutagen/engine/renderer.dart';
+import 'package:mutagen/engine/sample.dart';
 
 /// Blocks of color with a little grain, the same on every run.
 Uint8List _picture(int w, int h) {
@@ -19,6 +22,7 @@ Uint8List _picture(int w, int h) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   // What GIMP's own code makes of the same picture, as found by compiling
   // edge-neon.c from GEGL 0.4.62 and running it.
   final expected = <(double, double), int>{
@@ -42,5 +46,29 @@ void main() {
       expect(out.length, pixels.length);
       expect(out[3], 90);
     }
+  });
+
+  test('a repeated result is the same as a new one', () async {
+    final picture = await paintSample(300, 400), renderer = Renderer();
+    final streaks = Gene(filterId: 'neon_streaks');
+    Future<List<int>> draw(Renderer r, List<Gene> genes) async =>
+        (await (await r.render(Genome(genes), picture)).toByteData())!.buffer.asUint8List();
+    await draw(renderer, [streaks]);
+    for (final genes in [
+      [streaks, Gene(filterId: 'hue_sat', values: const [90, 1, 0])],
+      [streaks.withValue(0, 900)],
+      [Gene(filterId: 'hue_sat', values: const [90, 1, 0]), streaks],
+    ]) {
+      expect(await draw(renderer, genes), await draw(Renderer(), genes));
+    }
+  });
+
+  test('knows when the streaks can stay as they are', () {
+    final before = Gene(filterId: 'hue_sat'), streaks = Gene(filterId: 'neon_streaks'), after = Gene(filterId: 'hue_sat');
+    final g = Genome([before, streaks, after]);
+    expect(g.replace(2, after.withValue(0, 9)).hasSlowPartOf(g), isTrue);
+    expect(g.replace(1, streaks.withValue(0, 9)).hasSlowPartOf(g), isFalse);
+    expect(g.replace(0, before.withValue(0, 9)).hasSlowPartOf(g), isFalse);
+    expect(g.removeAt(0).hasSlowPartOf(g), isFalse);
   });
 }

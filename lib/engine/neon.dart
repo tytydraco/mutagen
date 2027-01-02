@@ -19,23 +19,50 @@ typedef NeonJob = ({Uint8List pixels, int width, int height, double radius, doub
 Future<Uint8List> neon(NeonJob job) async {
   if (!kIsWeb) return compute(_run, job);
   // The web has one thread, which has to keep up with the screen too.
-  final work = _Neon(job), clock = Stopwatch()..start();
-  for (final _ in work.steps()) {
-    if (clock.elapsedMilliseconds < 24) continue;
-    await Future<void>.delayed(Duration.zero);
-    clock.reset();
+  final clock = Stopwatch()..start();
+  final out = Uint8List.fromList(job.pixels);
+  for (var c = 0; c < 3; c++) {
+    final work = _Neon(job, c);
+    for (final _ in work.steps()) {
+      if (clock.elapsedMilliseconds < 12) continue;
+      await Future<void>.delayed(Duration.zero);
+      clock.reset();
+    }
+    work.writeTo(out);
   }
-  return work.out;
+  return out;
 }
 
-Uint8List _run(NeonJob job) {
-  final work = _Neon(job);
+/// Where sharing the work is worth it, and where three copies fit in memory.
+const _worthSharing = 400000, _tooBigToShare = 6000000;
+
+Future<Uint8List> _run(NeonJob job) async {
+  final size = job.width * job.height, out = Uint8List.fromList(job.pixels);
+  final share = size >= _worthSharing && size <= _tooBigToShare;
+  final others = [if (share) for (final c in [1, 2]) compute(_channel, (job, c))];
+  for (var c = 0; c < (share ? 1 : 3); c++) {
+    _channel((job, c)).writeTo(out);
+  }
+  for (final work in others) {
+    (await work).writeTo(out);
+  }
+  return out;
+}
+
+_Neon _channel((NeonJob, int) part) {
+  final work = _Neon(part.$1, part.$2);
   for (final _ in work.steps()) {}
-  return work.out;
+  return work;
 }
 
+/// The work for one color channel, which doesn't depend on the others.
 class _Neon {
-  _Neon(this.job) : out = Uint8List(job.pixels.length) {
+  _Neon(NeonJob job, this.channel)
+      : width = job.width,
+        height = job.height,
+        _pixels = job.pixels,
+        _strength = 1 + 9 * job.intensity,
+        _out = Uint8List(job.width * job.height) {
     final k = job.scale;
     // GIMP measures the radius to where the blur has faded to 1 of 255.
     final sigma = math.max((job.radius + 1) * k, 1) / math.sqrt(2 * math.log(255));
@@ -71,111 +98,127 @@ class _Neon {
     }
   }
 
-  final NeonJob job;
-  final Uint8List out;
+  final int channel, width, height;
+  final double _strength;
+  final Uint8List _out;
+  Uint8List? _pixels;
 
   late final double _gain, _split;
 
   /// The weights of the input going forward and back, and of earlier results.
   final _n = Float64List(5), _m = Float64List(5), _d = Float64List(5);
   final _startN = Float64List(5), _startM = Float64List(5);
-  final _float = Float32List(1);
 
   static double _sum(Float64List v) => v[0] + v[1] + v[2] + v[3] + v[4];
 
-  /// Works row by row, and can be left alone for a while after each.
+  void writeTo(Uint8List rgba) {
+    for (var i = 0, to = channel; i < _out.length; i++, to += 4) {
+      rgba[to] = _out[i];
+    }
+  }
+
+  /// How many rows or columns go side by side. Each step along one has to wait
+  /// for the step before, and the others fill that time.
+  static const _lanes = 16;
+
+  /// Can be left alone for a while after each step.
   Iterable<void> steps() sync* {
-    final (:pixels, :width, :height, radius: _, :intensity, scale: _) = job;
-    final long = math.max(width, height);
-    final line = Float32List(long), slope = Float32List(long), there = Float32List(long), back = Float32List(long);
+    final pixels = _pixels!, long = math.max(width, height) * _lanes;
+    final line = Float32List(long), there = Float32List(long), back = Float32List(long);
     final down = Float32List(width * height);
-    final strength = 1 + 9 * intensity;
-    for (var c = 0; c < 3; c++) {
-      for (var x = 0; x < width; x++) {
-        for (var y = 0, i = x * 4 + c; y < height; y++, i += width * 4) {
-          line[y] = pixels[i] / 255;
-        }
-        _slope(line, height, slope, there, back);
-        for (var y = 0, i = x; y < height; y++, i += width) {
-          down[i] = slope[y];
-        }
-        yield null;
-      }
+    for (var x = 0; x < width; x += _lanes) {
+      final count = math.min(_lanes, width - x);
       for (var y = 0; y < height; y++) {
-        final row = y * width;
-        for (var x = 0, i = row * 4 + c; x < width; x++, i += 4) {
-          line[x] = pixels[i] / 255;
+        for (var l = 0, i = (y * width + x) * 4 + channel; l < count; l++, i += 4) {
+          line[y * _lanes + l] = pixels[i] / 255;
         }
-        _slope(line, width, slope, there, back);
-        for (var x = 0, i = row * 4 + c; x < width; x++, i += 4) {
-          final h = slope[x], v = down[row + x];
-          final e = math.sqrt(h * h + v * v) * strength;
-          out[i] = e >= 1 ? 255 : (e > 0 ? (e * 255 + 0.5).floor() : 0);
-        }
-        yield null;
       }
+      _slope(line, height, there, back);
+      for (var y = 0; y < height; y++) {
+        for (var l = 0, i = y * width + x; l < count; l++, i++) {
+          down[i] = there[y * _lanes + l];
+        }
+      }
+      yield null;
     }
-    for (var i = 3; i < out.length; i += 4) {
-      out[i] = pixels[i];
+    for (var y = 0; y < height; y += _lanes) {
+      final count = math.min(_lanes, height - y);
+      for (var l = 0; l < count; l++) {
+        for (var x = 0, i = (y + l) * width * 4 + channel; x < width; x++, i += 4) {
+          line[x * _lanes + l] = pixels[i] / 255;
+        }
+      }
+      _slope(line, width, there, back);
+      for (var l = 0; l < count; l++) {
+        for (var x = 0, i = (y + l) * width; x < width; x++, i++) {
+          final h = there[x * _lanes + l], v = down[i];
+          final e = math.sqrt(h * h + v * v) * _strength;
+          _out[i] = e >= 1 ? 255 : (e > 0 ? (e * 255 + 0.5).floor() : 0);
+        }
+      }
+      yield null;
     }
+    // Another isolate only has to send back the result.
+    _pixels = null;
   }
 
-  void _slope(Float32List line, int n, Float32List slope, Float32List there, Float32List back) {
-    _pass(line, n, there, _n, _startN, 0, 1);
-    _pass(line, n, back, _m, _startM, n - 1, -1);
-    for (var i = 0; i < n; i++) {
-      var s = there[i] + back[i];
-      if (_split != 0) s *= _gain;
+  /// Leaves the slope along each lane of [line] in [there].
+  void _slope(Float32List line, int n, Float32List there, Float32List back) {
+    _pass(line, n, there, _n, _startN, 0, _lanes);
+    _pass(line, n, back, _m, _startM, (n - 1) * _lanes, -_lanes);
+    final exact = _split == 0;
+    for (var i = 0; i < n * _lanes; i++) {
+      there[i] += back[i];
+      final s = exact ? there[i] : there[i] * _gain;
       // Only slopes one way count, which leaves the other side of a shape dark.
-      slope[i] = s > 1 ? 1 : (s < 0 ? 0 : s);
+      there[i] = s > 1 ? 1 : (s < 0 ? 0 : s);
     }
   }
 
-  /// One recursive pass over [line], starting at [at] and going [by].
+  /// One recursive pass over every lane, starting at [at] and going [by].
   void _pass(Float32List line, int n, Float32List to, Float64List w, Float64List start, int at, int by) {
     final w0 = w[0], w1 = w[1], w2 = w[2], w3 = w[3], w4 = w[4];
     final d1 = _d[1], d2 = _d[2], d3 = _d[3], d4 = _d[4];
-    final f = _float, split = _split;
-    double round(double v) {
+    // Storing a number here rounds it to 32 bits.
+    final f = Float32List(1);
+    for (var l = at; l < at + _lanes; l++) {
+      for (var i = 0; i < n && i < 4; i++) {
+        final here = l + by * i;
+        f[0] = w0 * line[here];
+        for (var j = 1; j <= i; j++) {
+          f[0] = f[0] + (w[j] * line[here - by * j] - _d[j] * to[here - by * j]);
+        }
+        for (var j = i + 1; j < 5; j++) {
+          f[0] = f[0] + start[j] * line[l];
+        }
+        to[here] = f[0];
+      }
+    }
+    final split = _split;
+    for (var i = 4; i < n; i++) {
+      final first = at + by * i;
       if (split == 0) {
-        f[0] = v;
-        return f[0];
+        for (var c = first; c < first + _lanes; c++) {
+          final c1 = c - by, c2 = c1 - by, c3 = c2 - by, c4 = c3 - by;
+          f[0] = w0 * line[c];
+          f[0] = f[0] + (w1 * line[c1] - d1 * to[c1]);
+          f[0] = f[0] + (w2 * line[c2] - d2 * to[c2]);
+          f[0] = f[0] + (w3 * line[c3] - d3 * to[c3]);
+          to[c] = f[0] + (w4 * line[c4] - d4 * to[c4]);
+        }
+      } else {
+        // Nothing to match here, so rounding once is enough.
+        for (var c = first; c < first + _lanes; c++) {
+          final c1 = c - by, c2 = c1 - by, c3 = c2 - by, c4 = c3 - by;
+          final v = w0 * line[c] +
+              (w1 * line[c1] - d1 * to[c1]) +
+              (w2 * line[c2] - d2 * to[c2]) +
+              (w3 * line[c3] - d3 * to[c3]) +
+              (w4 * line[c4] - d4 * to[c4]);
+          final t = v * split;
+          to[c] = t - (t - v);
+        }
       }
-      final t = v * split;
-      return t - (t - v);
-    }
-
-    final first = line[at];
-    for (var i = 0; i < n && i < 4; i++) {
-      var v = round(w0 * line[at + by * i]);
-      for (var j = 1; j <= i; j++) {
-        v = round(v + (w[j] * line[at + by * (i - j)] - _d[j] * to[at + by * (i - j)]));
-      }
-      for (var j = i + 1; j < 5; j++) {
-        v = round(v + start[j] * first);
-      }
-      to[at + by * i] = v;
-    }
-    if (n < 5) return;
-    var i = at + by * 4;
-    var s1 = line[i - by], s2 = line[i - 2 * by], s3 = line[i - 3 * by], s4 = line[i - 4 * by];
-    var v1 = to[i - by], v2 = to[i - 2 * by], v3 = to[i - 3 * by], v4 = to[i - 4 * by];
-    for (var left = n - 4; left > 0; left--, i += by) {
-      final s = line[i];
-      var v = round(w0 * s);
-      v = round(v + (w1 * s1 - d1 * v1));
-      v = round(v + (w2 * s2 - d2 * v2));
-      v = round(v + (w3 * s3 - d3 * v3));
-      v = round(v + (w4 * s4 - d4 * v4));
-      to[i] = v;
-      s4 = s3;
-      s3 = s2;
-      s2 = s1;
-      s1 = s;
-      v4 = v3;
-      v3 = v2;
-      v2 = v1;
-      v1 = v;
     }
   }
 }
