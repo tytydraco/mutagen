@@ -47,7 +47,7 @@ void main() {
     test('${f.id} changes the picture at its default settings', () async {
       final r = await check(f.id, Genome([Gene(filterId: f.id, seed: 7)]));
       // High pass is mid-grey by design, except at edges.
-      if (!{'gen_solid', 'flat_color', 'high_pass'}.contains(f.id)) {
+      if (!{'flat_color', 'high_pass'}.contains(f.id)) {
         expect(r.isNearlyBlank, isFalse, reason: 'blank result');
       }
       // Fine texture barely moves a 16-pixel summary, so this bar is low.
@@ -111,7 +111,7 @@ void main() {
   test('every filter with palettes draws a custom one', () async {
     const colors = [(0.0, 0xFF00FF00), (0.5, 0xFF0000FF), (1.0, 0xFFFF0000)];
     final some = allFilters.where((f) => f.params.any((p) => p.kind == ParamKind.palette)).toList();
-    expect(some.length, 29);
+    expect(some.length, 32);
     final same = <String>[];
     for (final f in some) {
       final i = f.params.indexWhere((p) => p.kind == ParamKind.palette);
@@ -192,7 +192,7 @@ void main() {
 
   test('a filter can start from the original picture', () async {
     final r = await check('_original_source', Genome([
-      Gene(filterId: 'gen_solid'),
+      Gene(filterId: 'flat_color'),
       Gene(filterId: 'hue_sat', values: const [0, 1, 0], fromOriginal: true),
     ]));
     expect(r.distance(before), lessThan(0.01));
