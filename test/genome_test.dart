@@ -45,6 +45,22 @@ void main() {
     expect(text(Genome.fromJson(jsonDecode(text(g)) as List)), text(g));
   });
 
+  test('filters that were merged into another keep their look', () {
+    List<double> load(String id, List<num> v) => Gene.fromJson({'f': id, 'v': v})!.values;
+    expect(load('gen_solid', [0, 1, 1]), [0xFF0000, 0, 0, 0]);
+    expect(load('gen_solid', [1 / 3, 0.5, 1]), [0x80FF80, 0, 0, 0]);
+    expect(load('gen_solid', [0.6, 0, 0.2]), [0x333333, 0, 0, 0]);
+    expect(load('gen_solid', [0, 4, 1]), [0xFF0000, 0, 0, 0], reason: 'past full saturation');
+    expect(load('channel_blur', [0.9, 1, 0.25, 0]), [0.9, 1, 0.25, 0, 0]);
+    expect(load('channel_blur', []), [0.02, 1, 0, 0.5, 0]);
+    expect(load('brightness_to_clear', [0, 0.4, 0.2, 0.7]), [0xFFE3A3, 0.3, 0.2, 0.5, 1, 1, 0.4, 0.7]);
+    expect(load('brightness_to_clear', [1, 0.4, 0.2, 0.7])[4], 0);
+    // What they were merged into gained settings that change nothing at first.
+    expect(load('flat_color', [0x123456]), [0x123456, 0, 0, 0]);
+    expect(load('gaussian_blur', [0.05]), [0.05, 1, 1, 1, 1]);
+    expect(load('color_to_clear', [0xFFFFFF, 0.5, 0.1, 0.2, 1]), [0xFFFFFF, 0.5, 0.1, 0.2, 1, 0, 0.6, 1]);
+  });
+
   test('unknown filters and bad numbers in a saved picture are tolerated', () {
     final g = Genome.fromJson([
       {'f': 'gone', 'v': []},

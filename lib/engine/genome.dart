@@ -44,6 +44,28 @@ FilterSpec? _specOf(Object? id) => switch (id) {
       _ => filterById[id],
     };
 
+/// Filters that are now part of another one, and how their settings translate,
+/// so that pictures saved with them look the same.
+final _merged = <String, (String, List<double>, List<double> Function(List<double> v))>{
+  'gen_solid': ('flat_color', const [0.95, 0.7, 0.9], (v) => [_hsv(v[0], v[1], v[2])]),
+  'channel_blur': ('gaussian_blur', const [0.02, 1, 0, 0.5], (v) => [v[0], v[1], v[2], v[3], 0]),
+  'brightness_to_clear': (
+    'color_to_clear',
+    const [1, 0.6, 0.3, 1],
+    (v) => [0xFFE3A3, 0.3, v[2], 0.5, v[0] < 0.5 ? 1 : 0, 1, v[1], v[3]],
+  ),
+};
+
+/// The same as hsv() in lib.glsl, as 0xRRGGBB.
+double _hsv(double h, double s, double v) {
+  var out = 0;
+  for (final shift in const [1.0, 2 / 3, 1 / 3]) {
+    final k = (((h + shift) % 1 * 6 - 3).abs() - 1).clamp(0.0, 1.0);
+    out = out << 8 | (v * (1 + (k - 1) * s) * 255).round().clamp(0, 255);
+  }
+  return out.toDouble();
+}
+
 /// One filter with its settings, and how its result blends over its input. In
 /// place of a filter it can have a [group] of them, or an [image].
 @immutable
@@ -302,12 +324,15 @@ class Gene {
   /// [images]. Values are matched by
   /// position; missing ones get their default, and none goes past its furthest limit.
   static Gene? fromJson(Map<String, dynamic> j, [Map<String, LayerImage> images = const {}]) {
-    final spec = _specOf(j['f']);
+    final old = _merged[j['f']], spec = _specOf(old?.$1 ?? j['f']);
     final image = spec == imageSpec ? images[j['file']] : null;
     if (spec == null || (spec == imageSpec && image == null)) return null;
     final id = (j['id'] as num?)?.toInt();
     if (id != null) _nextId = math.max(_nextId, id + 1);
-    final v = (j['v'] as List? ?? const []).cast<num>();
+    var v = (j['v'] as List? ?? const []).cast<num>();
+    if (old case (_, final defaults, final translate)) {
+      v = translate([for (final (i, d) in defaults.indexed) i < v.length ? v[i].toDouble() : d]);
+    }
     double n(String k, double d) => (j[k] as num?)?.toDouble() ?? d;
     return Gene(
       filterId: spec.id,

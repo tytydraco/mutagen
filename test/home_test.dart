@@ -461,11 +461,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(s.genome.genes.first.values.single, 0x00FF00);
+    expect(s.genome.genes.first.values.first, 0x00FF00);
 
     await tester.tap(find.byTooltip('Undo: Change Flat color'));
     await settle(tester, 5);
-    expect(s.genome.genes.first.values.single, isNot(0x00FF00));
+    expect(s.genome.genes.first.values.first, isNot(0x00FF00));
     await tester.pageBack();
     await settle(tester);
 

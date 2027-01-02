@@ -40,4 +40,5 @@ filter then shows up in the list and in the tests.
   as it does for `neon.dart`. That is slow, so only use it for what a shader can't
   do.
 - Don't rename a file or reorder settings: saved pictures refer to both. New
-  settings go at the end.
+  settings go at the end. To merge a filter into another, translate its settings
+  in `_merged` in `lib/engine/genome.dart`.

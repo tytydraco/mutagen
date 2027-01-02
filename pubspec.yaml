@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.10.0+17
+version: 2.11.0+18
 
 environment:
   sdk: ^3.14.4
@@ -70,14 +70,12 @@ flutter:
     - shaders/fx/bokeh_blur.frag
     - shaders/fx/brick_wall.frag
     - shaders/fx/bricks_toy.frag
-    - shaders/fx/brightness_to_clear.frag
     - shaders/fx/brushed_metal.frag
     - shaders/fx/bubbles.frag
     - shaders/fx/bulge.frag
     - shaders/fx/cartoon.frag
     - shaders/fx/caustics.frag
     - shaders/fx/chalk.frag
-    - shaders/fx/channel_blur.frag
     - shaders/fx/channel_mixer.frag
     - shaders/fx/channel_slip.frag
     - shaders/fx/channel_swap.frag
@@ -113,6 +111,7 @@ flutter:
     - shaders/fx/cylinder.frag
     - shaders/fx/datamosh.frag
     - shaders/fx/depth_layers.frag
+    - shaders/fx/disintegrate.frag
     - shaders/fx/dither.frag
     - shaders/fx/dream_glow.frag
     - shaders/fx/drop_shadow.frag
@@ -120,11 +119,13 @@ flutter:
     - shaders/fx/duotone.frag
     - shaders/fx/echo_trail.frag
     - shaders/fx/edge_echo.frag
+    - shaders/fx/edge_ripples.frag
     - shaders/fx/edges.frag
     - shaders/fx/emboss.frag
     - shaders/fx/engraving.frag
     - shaders/fx/equalize_glow.frag
     - shaders/fx/erode.frag
+    - shaders/fx/extruded_blocks.frag
     - shaders/fx/fade_out.frag
     - shaders/fx/feedback.frag
     - shaders/fx/film_grain.frag
@@ -134,9 +135,11 @@ flutter:
     - shaders/fx/folds.frag
     - shaders/fx/frost.frag
     - shaders/fx/frosted.frag
+    - shaders/fx/fur.frag
     - shaders/fx/gaussian_blur.frag
     - shaders/fx/gen_apollonian.frag
     - shaders/fx/gen_aurora.frag
+    - shaders/fx/gen_bulb.frag
     - shaders/fx/gen_carpet.frag
     - shaders/fx/gen_cells.frag
     - shaders/fx/gen_circuit.frag
@@ -169,11 +172,11 @@ flutter:
     - shaders/fx/gen_plaid.frag
     - shaders/fx/gen_plasma.frag
     - shaders/fx/gen_polka.frag
+    - shaders/fx/gen_quasicrystal.frag
     - shaders/fx/gen_radial.frag
     - shaders/fx/gen_ripples.frag
     - shaders/fx/gen_rose.frag
     - shaders/fx/gen_sky.frag
-    - shaders/fx/gen_solid.frag
     - shaders/fx/gen_spirograph.frag
     - shaders/fx/gen_starpattern.frag
     - shaders/fx/gen_stars.frag
@@ -201,6 +204,7 @@ flutter:
     - shaders/fx/hue_sat.frag
     - shaders/fx/hue_wave.frag
     - shaders/fx/hyper_tile.frag
+    - shaders/fx/hyperbolic_tiles.frag
     - shaders/fx/infrared.frag
     - shaders/fx/ink_wash.frag
     - shaders/fx/interlace.frag
@@ -210,6 +214,7 @@ flutter:
     - shaders/fx/julia_lens.frag
     - shaders/fx/kaleidoscope.frag
     - shaders/fx/knit.frag
+    - shaders/fx/landscape.frag
     - shaders/fx/led_wall.frag
     - shaders/fx/lens_distort.frag
     - shaders/fx/lens_flare.frag
@@ -230,11 +235,14 @@ flutter:
     - shaders/fx/neon_streaks.frag
     - shaders/fx/night_vision.frag
     - shaders/fx/noise_warp.frag
+    - shaders/fx/normal_map.frag
     - shaders/fx/oil_paint.frag
+    - shaders/fx/one_line_scribble.frag
     - shaders/fx/opponent.frag
     - shaders/fx/palette_snap.frag
     - shaders/fx/paper.frag
     - shaders/fx/pencil.frag
+    - shaders/fx/perspective_tilt.frag
     - shaders/fx/perspective_tunnel.frag
     - shaders/fx/photocopy.frag
     - shaders/fx/picture_frame.frag
@@ -259,6 +267,7 @@ flutter:
     - shaders/fx/scales.frag
     - shaders/fx/scratches.frag
     - shaders/fx/self_displace.frag
+    - shaders/fx/shadows_highlights.frag
     - shaders/fx/shape_arrow.frag
     - shaders/fx/shape_circle.frag
     - shaders/fx/shape_cross.frag
@@ -288,9 +297,12 @@ flutter:
     - shaders/fx/stained_glass.frag
     - shaders/fx/streaks.frag
     - shaders/fx/stretch_bands.frag
+    - shaders/fx/string_art.frag
+    - shaders/fx/sunflower_dots.frag
     - shaders/fx/surface_blur.frag
     - shaders/fx/swirl.frag
     - shaders/fx/swirl_grid.frag
+    - shaders/fx/swirling_strokes.frag
     - shaders/fx/sync_roll.frag
     - shaders/fx/technicolor.frag
     - shaders/fx/temperature.frag
